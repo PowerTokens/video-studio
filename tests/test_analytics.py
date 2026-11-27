@@ -13,6 +13,8 @@ import analytics
 
 os.environ.setdefault('VS_ANALYTICS_DISABLE', '1')
 
+HASH_FIXTURES = [('000000000001', 2887356045, 45, 0), ('000000000002', 2887356046, 46, 1), ('000000000003', 2887356047, 47, 2), ('000000000010', 2887356077, 77, 2)]
+
 class MemoryClock:
     def __init__(self, start=1_700_000_000.0):
         self.value = start
@@ -174,7 +176,7 @@ class AnalyticsCoreTests(unittest.TestCase):
         self.clock.advance(analytics.SESSION_IDLE_S + 1)
         self.assertTrue(self.client.capture_app_open())
         self.client.flush()
-        self.assertEqual([item['event'] for item in self.sent], ['session_end', 'app_open'])
+        self.assertEqual([item['event'] for item in self.sent], ['app_open'])
 
     def test_repeat_success_and_job_cost(self):
         self.grant()
@@ -475,11 +477,16 @@ class AnalyticsCoreTests(unittest.TestCase):
         self.assertTrue(self.client.end_session())
         self.client.flush()
         ends = [x for x in self.sent if x['event'] == 'session_end']
-        self.assertEqual(len(ends), 1)
-        self.assertEqual(ends[0]['properties']['duration_ms'], 10000)
-        self.assertEqual(ends[0]['properties']['active_ms'], 8000)
+        self.assertEqual(ends, [])
+        self.assertEqual(self.client._state['prev_duration_ms'], 10000)
+        self.assertEqual(self.client._state['prev_active_ms'], 8000)
         self.assertFalse(self.client.end_session())
-        self.assertEqual(len([x for x in self.sent if x['event'] == 'session_end']), 1)
+        self.client.capture_app_open()
+        self.client.flush()
+        self.assertEqual([x['event'] for x in self.sent], ['app_open'])
+        self.assertEqual(self.sent[0]['properties']['prev_duration_ms'], 10000)
+        self.assertEqual(self.sent[0]['properties']['prev_active_ms'], 8000)
+        self.assertNotIn('prev_session_id', self.client._state)
         capped = analytics.sanitize_properties('session_end', {'duration_ms': 50_000_000, 'active_ms': -3})
         self.assertEqual(capped['duration_ms'], analytics.SESSION_MAX_MS)
         self.assertNotIn('active_ms', capped)
@@ -504,9 +511,8 @@ class AnalyticsCoreTests(unittest.TestCase):
         self.client.handle_focus(True)
         self.client.flush()
         names = [x['event'] for x in self.sent]
-        self.assertIn('session_end', names)
-        self.assertIn('app_open', names)
-        self.assertLess(names.index('session_end'), names.index('app_open'))
+        self.assertEqual(names, ['app_open'])
+        self.assertIn('prev_session_id', self.sent[0]['properties'])
 
     def test_crash_recovery_ends_previous_session_before_app_open(self):
         self.grant()
@@ -525,11 +531,86 @@ class AnalyticsCoreTests(unittest.TestCase):
         other.capture_app_open()
         other.flush()
         names = [x['event'] for x in sent2]
-        self.assertIn('session_end', names)
-        self.assertIn('app_open', names)
-        self.assertLess(names.index('session_end'), names.index('app_open'))
-        end = next(x for x in sent2 if x['event'] == 'session_end')
-        self.assertEqual(end['properties']['duration_ms'], 4000)
+        self.assertEqual(names, ['app_open'])
+        self.assertEqual(sent2[0]['properties']['prev_duration_ms'], 4000)
+
+    def test_initial_surface_and_in_process_recovery(self):
+        self.assertTrue(self.client.notify_surface_open('chat'))
+        sid = self.client.session_id()
+        self.clock.advance(2)
+        self.assertFalse(self.client.recover_closed_session())
+        self.assertFalse(self.client.capture_app_open())
+        self.assertFalse(self.client.notify_surface_open('generate'))
+        self.client.flush()
+        self.assertEqual([x['event'] for x in self.sent], ['app_open', 'surface_open'])
+        self.assertEqual(self.sent[0]['properties']['initial_surface'], 'generate')
+        self.assertNotIn('prev_session_id', self.sent[0]['properties'])
+        self.assertEqual(self.client.session_id(), sid)
+
+    def test_legacy_queue_drops_session_end(self):
+        self.grant()
+        self.client._state['queue'] = [{'event': 'session_end'}, {
+            'event': 'surface_open', 'properties': {'surface': 'chat'}}]
+        self.client._save_state()
+        other = analytics.Analytics(self.tmp, transport=lambda _: None, clock=self.clock)
+        self.assertEqual([x['event'] for x in other._state['queue']], ['surface_open'])
+        self.assertFalse(other.track('session_end'))
+
+    def test_hash_fixed_fake_ids(self):
+        for suffix, expected, bucket100, bucket3 in HASH_FIXTURES:
+            value = analytics.install_hash('00000000-0000-4000-8000-' + suffix)
+            self.assertEqual((value, value % 100, value % 3), (expected, bucket100, bucket3))
+        self.assertEqual(analytics.install_hash('Ab-C'), analytics.install_hash('abc'))
+
+    def test_engagement_sampling_and_login_persistence(self):
+        import analytics_config
+        for suffix, _, _, bucket3 in HASH_FIXTURES:
+            with self.subTest(suffix=suffix), tempfile.TemporaryDirectory() as tmp:
+                sent = []
+                client = analytics.Analytics(Path(tmp), transport=sent.append, clock=self.clock)
+                client._state['install_id'] = '00000000-0000-4000-8000-' + suffix
+                with patch.dict(os.environ, {'VS_ANALYTICS_SAMPLE_NEVER_LOGGED_IN_ENGAGEMENT': 'true'}):
+                    client.capture_app_open()
+                    client.notify_surface_open('chat')
+                    client.notify_login_success()
+                    client.notify_logout()
+                    client.notify_surface_open('keys')
+                    client.flush()
+                names = [x['event'] for x in sent]
+                engagement = ['app_open', 'surface_open'] if bucket3 == 0 else []
+                self.assertEqual(names, engagement + ['login_success', 'logout', 'surface_open'])
+                for item in sent[:len(engagement)]:
+                    self.assertEqual(item['properties']['sample_rate'], 0.333)
+                self.assertNotIn('sample_rate', sent[-1]['properties'])
+                loaded = analytics.Analytics(Path(tmp), transport=lambda _: None, clock=self.clock)
+                self.assertTrue(loaded._state['has_logged_in_once'])
+        with patch.dict(os.environ, {}, clear=True):
+            self.assertFalse(analytics_config.sample_never_logged_in_engagement())
+            with patch.object(analytics_config, 'SAMPLE_NEVER_LOGGED_IN_ENGAGEMENT', True):
+                with patch.dict(os.environ, {'VS_ANALYTICS_SAMPLE_NEVER_LOGGED_IN_ENGAGEMENT': 'false'}):
+                    self.assertFalse(analytics_config.sample_never_logged_in_engagement())
+        self.grant()
+        self.assertNotIn('sample_rate', self.sent[0]['properties'])
+
+    def test_new_property_validation(self):
+        clean = analytics.sanitize_properties('app_open', {
+            'initial_surface': 'unsafe', 'prev_session_id': 'x' * 81,
+            'prev_duration_ms': 50_000_000, 'prev_active_ms': -1, 'sample_rate': True})
+        self.assertEqual(clean['prev_duration_ms'], analytics.SESSION_MAX_MS)
+        for key in ('initial_surface', 'prev_session_id', 'prev_active_ms', 'sample_rate'):
+            self.assertNotIn(key, clean)
+        for rate in (0.1, 0.333, 1):
+            self.assertEqual(analytics.sanitize_properties('app_open', {'sample_rate': rate})['sample_rate'], rate)
+
+    def test_app_boot_precedes_ui(self):
+        import ast
+        tree = ast.parse(Path('app.py').read_text())
+        app = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == 'App')
+        init = next(n for n in app.body if isinstance(n, ast.FunctionDef) and n.name == '__init__')
+        calls = sorted((n.lineno, n.func.attr) for n in ast.walk(init)
+                       if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute))
+        names = [name for _, name in calls]
+        self.assertLess(names.index('_boot_analytics'), names.index('build_ui'))
 
     def test_login_start_is_not_success(self):
         self.grant()
@@ -562,7 +643,7 @@ class AnalyticsCoreTests(unittest.TestCase):
     def test_surface_open_once_per_session(self):
         self.grant()
         self.sent.clear()
-        self.assertTrue(self.client.notify_surface_open('generate'))
+        self.assertFalse(self.client.notify_surface_open('generate'))
         self.assertFalse(self.client.notify_surface_open('generate'))
         self.assertTrue(self.client.notify_surface_open('chat'))
         self.assertTrue(self.client.notify_surface_open('compare'))
@@ -571,7 +652,7 @@ class AnalyticsCoreTests(unittest.TestCase):
         self.assertTrue(self.client.notify_surface_open('keys'))
         self.assertFalse(self.client.notify_surface_open('settings'))
         self.client.flush()
-        self.assertEqual(len([x for x in self.sent if x['event'] == 'surface_open']), 6)
+        self.assertEqual(len([x for x in self.sent if x['event'] == 'surface_open']), 5)
 
     def test_key_verify_does_not_leak_key_text(self):
         self.grant()

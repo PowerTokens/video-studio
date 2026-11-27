@@ -155,12 +155,12 @@ class App:
         self._update_progress_text = ''
         self._update_fail_kind = None
         self._update_dismissed_session = False
+        self._boot_analytics()
         self.build_ui()
         self.load_keys()
         self._load_oauth_session()
         self._restore_generate_form()
         self.refresh_history()
-        self._boot_analytics()
         root.after(150, self.drain)
         root.protocol('WM_DELETE_WINDOW', self.close)
         self._bind_analytics_focus()
@@ -1448,7 +1448,7 @@ class App:
             return
         self._analytics_booted = True
         try:
-            analytics.boot(app_version=VERSION)
+            analytics.boot(app_version=VERSION, initial_surface='generate')
         except Exception:
             return
 
