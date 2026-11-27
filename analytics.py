@@ -420,6 +420,7 @@ class Analytics:
         self.clock = clock
         self.process_started_at = clock()
         self.initial_surface = initial_surface
+        self._current_surface = initial_surface
         self.app_version = str(app_version or '')
         self._lock = threading.RLock()
         self._transport = transport
@@ -786,7 +787,7 @@ class Analytics:
                 self._state['has_logged_in_once'] = True
                 self._save_state()
             if event == 'app_open':
-                initial = sanitize_properties(event, {'initial_surface': self.initial_surface}).get('initial_surface')
+                initial = sanitize_properties(event, {'initial_surface': self._current_surface}).get('initial_surface')
                 if initial:
                     clean['initial_surface'] = initial
                     self._accept_unique('surface_open', {'surface': initial})
@@ -970,7 +971,14 @@ class Analytics:
         return self.track('billing_click', {'source': source})
 
     def notify_surface_open(self, surface: str) -> bool:
-        return self.track('surface_open', {'surface': surface})
+        with self._lock:
+            # Capture a first app_open with the boot surface before recording
+            # this switch; remember even switches deduplicated in this session.
+            accepted = self.track('surface_open', {'surface': surface})
+            clean = sanitize_properties('surface_open', {'surface': surface})
+            if clean.get('surface'):
+                self._current_surface = clean['surface']
+            return accepted
 
     def notify_key_verified(self) -> bool:
         return self.track('key_verified', {})

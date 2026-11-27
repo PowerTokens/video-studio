@@ -547,6 +547,33 @@ class AnalyticsCoreTests(unittest.TestCase):
         self.assertNotIn('prev_session_id', self.sent[0]['properties'])
         self.assertEqual(self.client.session_id(), sid)
 
+    def test_idle_rotation_uses_current_surface(self):
+        self.grant()
+        self.assertFalse(self.client.notify_surface_open('generate'))
+        self.assertTrue(self.client.notify_surface_open('chat'))
+        self.client.flush()
+        self.assertEqual(self.sent[0]['properties']['initial_surface'], 'generate')
+        self.sent.clear()
+        self.client.handle_focus(False)
+        self.clock.advance(31 * 60)
+        self.client.handle_focus(True)
+        self.client.flush()
+        self.assertEqual([x['event'] for x in self.sent], ['app_open'])
+        self.assertEqual(self.sent[0]['properties']['initial_surface'], 'chat')
+        self.assertEqual(set(self.client._state['surfaces_seen'][self.client.session_id()]), {'chat'})
+        self.assertTrue(self.client.notify_surface_open('generate'))
+        self.assertFalse(self.client.notify_surface_open('chat'))
+        self.client.flush()
+        self.assertEqual([x['event'] for x in self.sent], ['app_open', 'surface_open'])
+        self.assertEqual(self.sent[1]['properties']['surface'], 'generate')
+        # A deduplicated switch still becomes the next session's landing surface.
+        self.sent.clear()
+        self.client.end_session()
+        self.client.capture_app_open()
+        self.client.flush()
+        self.assertEqual([x['event'] for x in self.sent], ['app_open'])
+        self.assertEqual(self.sent[0]['properties']['initial_surface'], 'chat')
+
     def test_legacy_queue_drops_session_end(self):
         self.grant()
         self.client._state['queue'] = [{'event': 'session_end'}, {
