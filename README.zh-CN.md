@@ -170,6 +170,8 @@ python pt_wan.py storyboard --script outline.txt --out rows.xlsx --duration 8 --
 
 大多数用户点击顶栏「登录 PowerTokens」（OAuth + PKCE）即可，默认 Key 与积分会自动填入。登录后，顶栏积分入口会打开应用内充值（信用卡或 PayPal），付款完成后积分会在应用内刷新。手动粘贴仍在「API Key → 高级」（[PowerTokens API Keys](https://powertokens.ai/zh-Hans/api-keys?utm_source=github&utm_medium=oss&utm_campaign=video-studio)）。
 
+支持国际信用卡或 PayPal，无需中国手机号，一个 Key 可调用全部模型。
+
 ## 从源码运行
 
 需要 Windows 和 Python 3.11+（安装时保留 Tcl/Tk，并勾选 “Add python.exe to PATH”），无需第三方库。双击 `Start.bat`，或运行 `python app.py`。
