@@ -8,7 +8,7 @@ from pathlib import Path
 
 from i18n import t
 from models import DEFAULT_MODEL_ID, get_model, resolve_model_id, snap_params, format_adjust_notice
-from wan_core import API_BASE, TaskError, api, estimate_cost, payload
+from wan_core import API_BASE, TaskError, api, estimate_cost, payload, category
 
 # Free default first; same four for Chat and Batch「从剧本生成」。
 # Never Seedream, MiniMax H3, deepseek-v4, Kimi, or qwen3-max (chat 404).
@@ -144,7 +144,7 @@ def chat_completions(key, messages, text_model=DEFAULT_TEXT_MODEL, temperature=0
     }
     code, resp = api('POST', API_BASE + CHAT_PATH, key, body)
     if code != 200:
-        raise TaskError(t('storyboard_http_error', code or 'network'), 'NETWORK')
+        raise TaskError(t('storyboard_http_error', code or 'network'), category(code, resp))
     try:
         content = resp['choices'][0]['message']['content']
     except (KeyError, IndexError, TypeError):

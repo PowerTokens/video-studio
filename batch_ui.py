@@ -291,6 +291,8 @@ class BatchTab:
         self.detail.configure(state='normal')
         self.detail.delete('1.0', 'end')
         self.detail.insert('end', text)
+        from error_actions import append_action
+        append_action(self.detail, self.app, job.get('error_kind', '') + ' ' + job.get('note', ''))
         self.detail.configure(state='disabled')
 
     def select_all_task_rows(self, event=None):
@@ -576,7 +578,8 @@ class StoryboardDialog(tk.Toplevel):
             messagebox.showinfo(t('storyboard_title'), t('storyboard_ok', len(jobs)), parent=self)
             self.destroy()
         except Exception as exc:
-            messagebox.showerror(t('storyboard_title'), str(exc), parent=self)
+            from error_actions import show_error
+            show_error(self, self.app, t('storyboard_title'), exc)
         finally:
             try:
                 self.configure(cursor='')
