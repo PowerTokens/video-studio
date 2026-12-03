@@ -16,7 +16,7 @@ from chat_helpers import (
     script_outline_from_chat,
 )
 from i18n import get_language, t
-from models import list_models
+from models import DEFAULT_MODEL_ID, list_models
 from storyboard import (
     ALLOWED_TEXT_MODELS,
     DEFAULT_TEXT_MODEL,
@@ -33,7 +33,7 @@ def _catalog_hint():
     try:
         return ', '.join(spec.id for spec in list_models())
     except Exception:
-        return 'wan3.0-video'
+        return DEFAULT_MODEL_ID
 
 
 class ChatTab:
@@ -381,7 +381,7 @@ class ChatTab:
         duration = int(plan.get('duration') or 8)
         ratio = str(plan.get('ratio') or '9:16')
         resolution = str(plan.get('resolution') or '720p')
-        model_id = str(plan.get('model') or 'wan3.0-video')
+        model_id = str(plan.get('model') or DEFAULT_MODEL_ID)
         self._set_busy(True)
         self.status_var.set(t('chat_splitting'))
         self._schedule_poll()

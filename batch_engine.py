@@ -188,8 +188,8 @@ class BatchRunner:
             return job
         video = prev.get('output') or ''
         import frame_util
-        from models import resolve_model_id
-        model_id = resolve_model_id(job.get('model') or (job.get('payload') or {}).get('model') or 'wan3.0-video')
+        from models import DEFAULT_MODEL_ID, resolve_model_id
+        model_id = resolve_model_id(job.get('model') or (job.get('payload') or {}).get('model') or DEFAULT_MODEL_ID)
         # Prefer the sidecar next to the previous clip so users can inspect it.
         frame_path = frame_util.chain_frame_path_for_video(video)
         if job.get('chain_frame') and Path(job['chain_frame']).is_file():

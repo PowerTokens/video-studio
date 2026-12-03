@@ -259,6 +259,9 @@ class ChineseTimelineAdditionsTests(unittest.TestCase):
 
 class EnglishImportTests(English):
     def setUp(self):
+        _p = patch('batch_import.DEFAULT_MODEL_ID', 'wan3.0-video')  # these tests exercise Wan payloads
+        _p.start()
+        self.addCleanup(_p.stop)
         super().setUp()
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)

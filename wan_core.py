@@ -17,7 +17,7 @@ from pathlib import Path
 from i18n import t
 from platform_paths import user_data_dir
 
-APP_VERSION = '1.21'
+APP_VERSION = '1.22'
 USER_AGENT = 'PowerTokensVideoStudio/' + APP_VERSION
 DEFAULT_API_BASE = 'https://api.powertokens.ai'
 # In-app links (get-key button, price source) use medium=app; README links use medium=oss.
@@ -39,11 +39,11 @@ API_BASE = resolve_api_base(os.environ.get('POWERTOKENS_API_BASE'))
 BASE = API_BASE  # Backward-compatible alias.
 
 import models as _models
-from models import (DEFAULT_MODEL_ID, MODELS, PRICE_CHECKED_DATE, WAN_LIST_USD_PER_SECOND,
+from models import (DEFAULT_MODEL_ID, LEGACY_MODEL_ID, MODELS, PRICE_CHECKED_DATE, WAN_LIST_USD_PER_SECOND,
                     WAN_PROMO_END_DATE, WAN_PROMO_USD_PER_SECOND, get_model, list_models,
                     resolve_model_id, wan_promo_active)
 
-MODEL = DEFAULT_MODEL_ID  # Backward-compatible default model id.
+MODEL = DEFAULT_MODEL_ID  # Default model id for new work (CLI and UI).
 LIST_PRICE_USD_PER_SECOND = dict(WAN_LIST_USD_PER_SECOND)
 PROMO_PRICE_USD_PER_SECOND = dict(WAN_PROMO_USD_PER_SECOND)
 PROMO_END_DATE = WAN_PROMO_END_DATE
@@ -59,18 +59,18 @@ def promo_active(today=None):
 
 
 def current_prices(today=None, model_id=None):
-    return get_model(model_id or DEFAULT_MODEL_ID).current_prices(
+    return get_model(model_id or LEGACY_MODEL_ID).current_prices(
         today if today is not None else local_today())
 
 
 def list_prices(today=None, model_id=None):
     """Regular prices to show as "原价" while the discount runs; {} afterwards."""
-    return get_model(model_id or DEFAULT_MODEL_ID).list_prices_for_display(
+    return get_model(model_id or LEGACY_MODEL_ID).list_prices_for_display(
         today if today is not None else local_today())
 
 
-PRICE_SOURCE_URL = get_model(DEFAULT_MODEL_ID).model_page_url_zh
-PRICE_SOURCE_URL_EN = get_model(DEFAULT_MODEL_ID).model_page_url
+PRICE_SOURCE_URL = get_model(LEGACY_MODEL_ID).model_page_url_zh
+PRICE_SOURCE_URL_EN = get_model(LEGACY_MODEL_ID).model_page_url
 DATA_DIR = user_data_dir()
 
 
@@ -289,7 +289,7 @@ class KeyPool:
 
 def payload(prompt, duration=5, resolution='720p', ratio='16:9', media=None, seed='', model=None):
     """Build a provider request for the selected model. Defaults to Wan 3.0."""
-    return _models.build_request(model or DEFAULT_MODEL_ID, prompt, duration, resolution, ratio, media, seed)
+    return _models.build_request(model or LEGACY_MODEL_ID, prompt, duration, resolution, ratio, media, seed)
 
 
 
@@ -520,7 +520,7 @@ class Client:
         peek = dict(request or {})
         source = peek.get('_vs_source') if peek.get('_vs_source') == 'ai_plan' else None
         self._analytics_source = source
-        model_id = peek.get('model') or peek.get('model_name') or DEFAULT_MODEL_ID
+        model_id = peek.get('model') or peek.get('model_name') or LEGACY_MODEL_ID
         ctx = self.context or {}
         surface = ctx.get('surface') or ('batch' if ctx.get('batch_id') else 'generate')
         requested = peek.get('duration')
@@ -569,7 +569,7 @@ class Client:
         request = dict(request)
         request.pop('_vs_input_mode', None)
         poll_kind = request.pop('_poll_kind', None)
-        model_id = request.get('model') or request.get('model_name') or DEFAULT_MODEL_ID
+        model_id = request.get('model') or request.get('model_name') or LEGACY_MODEL_ID
         if model_id not in MODELS:
             raise TaskError(t('model_unknown', model_id), 'PARAM')
         spec = get_model(model_id)
@@ -768,7 +768,7 @@ class Client:
         family = _models.family_for_record(self.record)
         # Remember model on resume of legacy records that pre-date the model field.
         if not self.record.get('model'):
-            self.save(model=DEFAULT_MODEL_ID, poll_kind=poll_kind)
+            self.save(model=LEGACY_MODEL_ID, poll_kind=poll_kind)
         url = task_url(task_id, poll_kind)
         deadline = time.monotonic() + wall_timeout
         query_errors = 0

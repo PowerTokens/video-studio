@@ -337,8 +337,8 @@ MODELS = {
         display_name='Wan 3.0',
         display_name_zh='Wan 3.0',
         short_name='wan',
-        description_en='All-in-one Wan model for text-to-video, image-to-video (first / first-last frame), and reference-to-video with native audio. Up to 30 seconds at 480p–1080p — a solid default for product demos, talking-head clips, and everyday videos.',
-        description_zh='全能型 Wan 模型：文生视频、图生视频（首帧 / 首尾帧）与参考生视频，带原生音频。最长 30 秒，支持 480p–1080p，适合产品展示、口播与日常成片，作为默认选项。',
+        description_en='All-in-one Wan model for text-to-video, image-to-video (first / first-last frame), and reference-to-video with native audio. Up to 30 seconds at 480p–1080p — well suited for product demos, talking-head clips, and everyday videos.',
+        description_zh='全能型 Wan 模型：文生视频、图生视频（首帧 / 首尾帧）与参考生视频，带原生音频。最长 30 秒，支持 480p–1080p，适合产品展示、口播与日常成片。',
         family='wan',
         durations=tuple(range(2, 31)),
         resolutions=('480p', '720p', '1080p'),
@@ -532,13 +532,14 @@ MODELS = {
     ),
 }
 
-DEFAULT_MODEL_ID = 'wan3.0-video'
+LEGACY_MODEL_ID = 'wan3.0-video'  # Records and legacy APIs that predate multi-model were Wan.
+DEFAULT_MODEL_ID = 'dreamina-seedance-2-0-mini-260615'
 MODEL_ORDER = (
+    'dreamina-seedance-2-0-mini-260615',
     'wan3.0-video',
     'wan3.0-video-prime',
     'dreamina-seedance-2-0-260128',
     'dreamina-seedance-2-0-fast-260128',
-    'dreamina-seedance-2-0-mini-260615',
     'dreamina-seedance-2-5-260628',
     'MiniMax-H3',
     'MiniMax-Hailuo-2.3',
@@ -632,7 +633,10 @@ def list_models():
     specs = [MODELS[mid] for mid in MODEL_ORDER]
     promo = [s for s in specs if s.discount_percent() > 0]
     rest = [s for s in specs if s.discount_percent() <= 0]
-    return promo + rest
+    ordered = promo + rest
+    # The default model always leads the picker.
+    ordered.sort(key=lambda spec: spec.id != DEFAULT_MODEL_ID)
+    return ordered
 
 
 
@@ -907,7 +911,7 @@ def build_request(model_id, prompt, duration=5, resolution='720p', ratio='16:9',
 
 
 def estimate_cost(duration, resolution, model_id=None, prices=None, today=None):
-    spec = get_model(model_id or DEFAULT_MODEL_ID)
+    spec = get_model(model_id or LEGACY_MODEL_ID)
     resolution = normalize_resolution(resolution)
     if spec.family == 'hailuo':
         key = (resolution, int(duration))
@@ -936,7 +940,7 @@ def submit_url(api_base, request):
     path = request.pop('_submit_path', None)
     if path:
         return api_base + path
-    spec = MODELS.get(request.get('model') or request.get('model_name') or DEFAULT_MODEL_ID)
+    spec = MODELS.get(request.get('model') or request.get('model_name') or LEGACY_MODEL_ID)
     if spec and spec.family in ('kling', 'h3', 'vidu'):
         return api_base + spec.submit_path
     return api_base + '/v1/videos'
@@ -1035,7 +1039,7 @@ def poll_kind_for_record(record):
     kind = (record or {}).get('poll_kind')
     if kind:
         return kind
-    mid = (record or {}).get('model') or DEFAULT_MODEL_ID
+    mid = (record or {}).get('model') or LEGACY_MODEL_ID
     spec = MODELS.get(mid)
     if spec and spec.family == 'kling':
         return 'kling_t2v'
@@ -1043,6 +1047,6 @@ def poll_kind_for_record(record):
 
 
 def family_for_record(record):
-    mid = (record or {}).get('model') or DEFAULT_MODEL_ID
+    mid = (record or {}).get('model') or LEGACY_MODEL_ID
     spec = MODELS.get(mid)
     return spec.family if spec else 'wan'

@@ -25,6 +25,9 @@ def jobs(count):
 
 class ImportTests(unittest.TestCase):
     def setUp(self):
+        _p = patch('batch_import.DEFAULT_MODEL_ID', 'wan3.0-video')  # these tests exercise Wan payloads
+        _p.start()
+        self.addCleanup(_p.stop)
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.dir = Path(temp.name)
@@ -116,6 +119,9 @@ class ImportTests(unittest.TestCase):
 
 class BatchTests(unittest.TestCase):
     def setUp(self):
+        _p = patch('batch_import.DEFAULT_MODEL_ID', 'wan3.0-video')  # these tests exercise Wan payloads
+        _p.start()
+        self.addCleanup(_p.stop)
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.dir = Path(temp.name)

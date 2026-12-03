@@ -7,7 +7,7 @@ from pathlib import Path
 import sys
 from i18n import is_zh, t
 from input_helpers import parse_keys
-from models import DEFAULT_MODEL_ID, MODELS, get_model, list_models, resolve_model_id
+from models import DEFAULT_MODEL_ID, LEGACY_MODEL_ID, MODELS, get_model, list_models, resolve_model_id
 from compare_core import parse_model_list, plan_compare, run_compare
 from storyboard import DEFAULT_TEXT_MODEL, ALLOWED_TEXT_MODELS, storyboard_from_script, rows_to_xlsx
 from wan_core import (API_BASE, Client, DATA_DIR, LIST_PRICE_USD_PER_SECOND, MODEL, PROMO_END_DATE, PRICE_CHECKED_DATE,
@@ -164,7 +164,7 @@ def main():
         regular = list_prices(model_id=args.model)
         if args.resolution in regular:
             result['list_cost_usd'] = estimate_cost(args.duration, args.resolution, prices=regular)
-            if args.model == DEFAULT_MODEL_ID and promo_active():
+            if args.model == LEGACY_MODEL_ID and promo_active():
                 result['promo_end_date'] = PROMO_END_DATE.isoformat()
         result['note'] = t('cli_estimate_note')
         emit(result)
