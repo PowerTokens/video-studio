@@ -112,3 +112,14 @@ def load():
         'environment': environment,
         'test_run_id': test_run_id,
     }
+
+
+# Reserved engagement sampling; disabled until explicitly enabled.
+SAMPLE_NEVER_LOGGED_IN_ENGAGEMENT = False
+
+
+def sample_never_logged_in_engagement() -> bool:
+    raw = os.environ.get('VS_ANALYTICS_SAMPLE_NEVER_LOGGED_IN_ENGAGEMENT')
+    if raw is not None:
+        return raw.strip().lower() in {'1', 'true', 'yes'}
+    return SAMPLE_NEVER_LOGGED_IN_ENGAGEMENT

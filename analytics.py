@@ -77,6 +77,7 @@ ALLOWED_PROPS = UTM_PROPS | frozenset({
     'package_id', 'channel',
     'platform',
     'app_version',
+    'initial_surface', 'prev_session_id', 'prev_duration_ms', 'prev_active_ms', 'sample_rate',
     'session_id',
     'install_id',
     'surface',
@@ -155,6 +156,14 @@ CONSENT_GRANTED = 'granted'
 CONSENT_DENIED = 'denied'
 
 Transport = Callable[[dict], None]
+
+
+def install_hash(install_id: str) -> int:
+    """Shared deterministic unsigned 32-bit hash (web uses the same algorithm)."""
+    n = 0
+    for char in install_id.replace('-', '').lower():
+        n = (n * 33 + ord(char)) & 0xffffffff
+    return n
 
 
 def _now() -> float:
@@ -253,6 +262,8 @@ def sanitize_properties(event: str, props: Optional[dict]) -> Optional[dict]:
             continue
         if key not in ALLOWED_PROPS:
             continue
+        if key in ('initial_surface', 'prev_session_id', 'prev_duration_ms', 'prev_active_ms') and event != 'app_open':
+            continue
         if value is None or value is False or value is True:
             # booleans and None are fine (None will be dropped below except key_applied)
             pass
@@ -311,11 +322,14 @@ def sanitize_properties(event: str, props: Optional[dict]) -> Optional[dict]:
                 continue
         elif key == 'error_code':
             value = normalize_error_code(value)
-        elif key == 'surface':
+        elif key == 'sample_rate':
+            if type(value) not in (int, float) or value not in (0.1, 0.333, 1):
+                continue
+        elif key in ('surface', 'initial_surface'):
             value = str(value or '').strip().lower()
             if value not in SAFE_SURFACES:
                 continue
-        elif key in ('duration_ms', 'active_ms'):
+        elif key in ('duration_ms', 'active_ms', 'prev_duration_ms', 'prev_active_ms'):
             try:
                 value = int(value)
             except (TypeError, ValueError):
@@ -360,7 +374,7 @@ def sanitize_properties(event: str, props: Optional[dict]) -> Optional[dict]:
             value = sanitize_model(value)
             if not value:
                 continue
-        elif key in ('generation_id', 'chat_id', 'session_id', 'install_id', 'app_version', 'platform'):
+        elif key in ('generation_id', 'chat_id', 'session_id', 'prev_session_id', 'install_id', 'app_version', 'platform'):
             text = str(value or '').strip()
             if not text or len(text) > 80:
                 continue
@@ -401,9 +415,12 @@ def build_capture_payload(item: dict, api_key: str) -> dict:
 class Analytics:
     def __init__(self, data_dir: Path, transport: Optional[Transport] = None,
                  clock: Callable[[], float] = _now, config: Optional[dict] = None,
-                 app_version: str = ''):
+                 app_version: str = '', initial_surface: str = 'generate'):
         self.data_dir = Path(data_dir)
         self.clock = clock
+        self.process_started_at = clock()
+        self.initial_surface = initial_surface
+        self._current_surface = initial_surface
         self.app_version = str(app_version or '')
         self._lock = threading.RLock()
         self._transport = transport
@@ -435,6 +452,8 @@ class Analytics:
                 data.pop('session_id', None)
                 data['app_open_session'] = ''
                 data['login_success_token'] = ''
+        data['queue'] = [item for item in (data.get('queue') or [])
+                         if isinstance(item, dict) and item.get('event') != 'session_end']
         return data
 
     def _save_state(self) -> None:
@@ -540,29 +559,9 @@ class Analytics:
             return False
         times = self._session_times(end_at)
         self._state['session_end_id'] = session_id
-        props = {
-            'duration_ms': times['duration_ms'],
-            'active_ms': times['active_ms'],
-            'session_id': session_id,
-            'install_id': install_id,
-            'platform': PLATFORM,
-        }
-        if self.app_version:
-            props['app_version'] = self.app_version
-        env_name = sanitize_environment(self._marker_environment())
-        if env_name:
-            props['environment'] = env_name
-        run_id = sanitize_test_run_id(self._marker_test_run_id())
-        if run_id:
-            props['test_run_id'] = run_id
-        body = {
-            'event': 'session_end',
-            'distinct_id': install_id,
-            'properties': props,
-            'timestamp': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(end_at)),
-        }
-        if self.has_destination():
-            self._enqueue(body)
+        self._state.update(prev_session_id=session_id,
+                           prev_duration_ms=times['duration_ms'],
+                           prev_active_ms=times['active_ms'])
         self._save_state()
         return True
 
@@ -593,11 +592,13 @@ class Analytics:
             session_id = str(self._state.get('session_id') or '').strip()
             if not session_id or self._state.get('session_end_id') == session_id:
                 return False
+            if float(self._state.get('session_started_at') or 0) >= self.process_started_at:
+                return False
             end_at = float(self._state.get('last_activity') or self._state.get('session_started_at') or self.clock())
             return self._enqueue_session_end(end_at, session_id)
 
     def end_session(self) -> bool:
-        """Final session_end for window close. Idempotent per session_id."""
+        """Persist timing for the next open and flush other events on close."""
         with self._lock:
             if self.consent_state() != CONSENT_GRANTED:
                 return False
@@ -765,9 +766,7 @@ class Analytics:
         if self.consent_state() != CONSENT_GRANTED:
             return False
         if event == 'session_end':
-            with self._lock:
-                sid = str((clean or {}).get('session_id') or self._state.get('session_id') or '')
-                return self._enqueue_session_end(self.clock(), sid)
+            return False
         with self._lock:
             session_id = self.ensure_session()
             install_id = self._ensure_install_id()
@@ -784,6 +783,26 @@ class Analytics:
                     self._opening_app_open = False
             if not self._accept_unique(event, clean):
                 return False
+            if event == 'login_success':
+                self._state['has_logged_in_once'] = True
+                self._save_state()
+            if event == 'app_open':
+                initial = sanitize_properties(event, {'initial_surface': self._current_surface}).get('initial_surface')
+                if initial:
+                    clean['initial_surface'] = initial
+                    self._accept_unique('surface_open', {'surface': initial})
+                previous = {key: self._state.pop(key) for key in
+                            ('prev_session_id', 'prev_duration_ms', 'prev_active_ms')
+                            if key in self._state}
+                clean.update(sanitize_properties(event, previous))
+            if event in ('app_open', 'surface_open'):
+                clean.pop('sample_rate', None)
+                if (analytics_config.sample_never_logged_in_engagement()
+                        and not self._state.get('has_logged_in_once')):
+                    if install_hash(install_id) % 3 != 0:
+                        self._save_state()
+                        return False
+                    clean['sample_rate'] = 0.333
             family = 'generation' if event.startswith('generation_') else 'chat'
             counts = self._state.setdefault('funnel_counts', {})
             if event in ('generation_start', 'chat_submit'):
@@ -811,6 +830,7 @@ class Analytics:
             if not self.has_destination():
                 # Consented but unconfigured: accept in memory for tests only if
                 # a transport exists. Otherwise do not persist a send backlog.
+                self._save_state()
                 return True
             self._enqueue(body)
             self._save_state()
@@ -892,7 +912,7 @@ class Analytics:
         return True
 
     def _enqueue(self, body: dict) -> None:
-        # Central enqueue also covers session_end, which bypasses _track.
+        # Apply the same privacy and attribution rules to every queued event.
         props = sanitize_properties(body['event'], body.get('properties'))
         for key in UTM_PROPS:
             props.pop(key, None)
@@ -951,7 +971,14 @@ class Analytics:
         return self.track('billing_click', {'source': source})
 
     def notify_surface_open(self, surface: str) -> bool:
-        return self.track('surface_open', {'surface': surface})
+        with self._lock:
+            # Capture a first app_open with the boot surface before recording
+            # this switch; remember even switches deduplicated in this session.
+            accepted = self.track('surface_open', {'surface': surface})
+            clean = sanitize_properties('surface_open', {'surface': surface})
+            if clean.get('surface'):
+                self._current_surface = clean['surface']
+            return accepted
 
     def notify_key_verified(self) -> bool:
         return self.track('key_verified', {})
@@ -1138,7 +1165,7 @@ def reset_client() -> None:
 
 def boot(data_dir: Optional[Path] = None, app_version: str = '',
          transport: Optional[Transport] = None, config: Optional[dict] = None,
-         clock: Callable[[], float] = _now) -> Analytics:
+         clock: Callable[[], float] = _now, initial_surface: str = 'generate') -> Analytics:
     global _client
     with _client_lock:
         _client = Analytics(
@@ -1147,6 +1174,7 @@ def boot(data_dir: Optional[Path] = None, app_version: str = '',
             clock=clock,
             config=config,
             app_version=app_version,
+            initial_surface=initial_surface,
         )
         if _client.is_enabled():
             _client.recover_closed_session()

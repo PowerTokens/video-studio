@@ -69,19 +69,21 @@ Shared properties: `platform=desktop`, `app_version`, `session_id`,
 `install_id`. Switching tabs does not fire `app_open` (it may fire
 `surface_open` once per tab per session). Losing focus pauses `active_ms`
 but does not end the session. A new session starts after 30 minutes idle, or
-after the window closes; `session_end` is emitted first. The next startup
-ends an unterminated previous session (crash recovery) before `app_open`.
+after the window closes. Session endings persist `prev_session_id`,
+`prev_duration_ms`, and `prev_active_ms` locally; the next `app_open` carries
+and clears them, including after in-process idle rotation. Crash recovery only
+finalizes sessions started before this process. No `session_end` is queued or
+sent, and old queued `session_end` entries are discarded on load.
 
 | Event | When it fires | Extra properties |
 | --- | --- | --- |
-| `app_open` | Once per session, on startup | — |
-| `session_end` | Once per `session_id` on window close, after 30 minutes idle, or on the next start if a previous session was not ended (crash) | `duration_ms` (wall time), `active_ms` (time the window was focused/visible). Integers, each capped at 12 hours |
+| `app_open` | Once per session, on startup or idle rotation | `initial_surface` (same enum as `surface`); optional `prev_session_id`, `prev_duration_ms`, `prev_active_ms` from the previous session |
 | `login_start` | User started the OAuth sign-in (login button). Not a completed sign-in | — |
 | `login_success` | Once per session after a successful OAuth sign-in, not on session restore | `key_applied` (boolean only) |
 | `login_failed` | OAuth/login finished unsuccessfully | safe `error_code` only |
 | `logout` | User confirmed Sign out | — |
 | `billing_click` | User clicked through to the official credits/billing page. Not a completed payment | `source`: `header`, `account`, `quota`, `credits_chip`, `chat`, `dialog`, `generate_tip`, or `quota_tip` |
-| `surface_open` | Once per surface per session when the user actually opens that tab | `surface`: `generate`, `chat`, `compare`, `batch`, `history`, `keys` |
+| `surface_open` | Once per unseen surface per session on a real tab switch; the landing surface is already recorded by `app_open.initial_surface` | `surface`: `generate`, `chat`, `compare`, `batch`, `history`, `keys` |
 | `key_verified` | Advanced Key-pool verify-and-save succeeded | — |
 | `key_verify_failed` | That same verify-and-save failed | safe `error_code` only |
 | `language_set` | User manually changed the UI language (not first-run detection) | `language`: `zh`, `en`, `es`, `pt` (unknown codes dropped; `ja`/`ko` are allowed for the paired web app but not offered in this UI) |
@@ -159,16 +161,16 @@ text is dropped. Shipped clients set `environment=production` by default. Filter
 
 These are independent steps related by the same anonymous `install_id` / `session_id`. There is no required order, and none of the later steps is implied by an earlier one.
 
-1. **Daily opens and session length** — `app_open` (`platform=desktop` or `web`) and later `session_end` with `duration_ms` / `active_ms`.
+1. **Daily opens and session length** — `app_open` (`platform=desktop` or `web`) with optional `prev_session_id`, `prev_duration_ms` / `prev_active_ms` describing the previous session. Durations are integers capped at 12 hours. Use averages on `app_open.prev_duration_ms` / `prev_active_ms`; these arrive on the next opening, possibly on a later day. Do not compare historical `session_end` medians with new `prev_*`: historical duplicates distorted the old medians. The final session stays local until the device returns.
 2. **Actual chat occurred** — `chat_submit` means the user confirmed Send. `chat_success` means a server reply completed for that `chat_id`. A local typo-clarify (web) can emit `chat_submit` with no success/failure, because no model call ran. Old `chat_*` pilot events (for example `chat_user_message`, `chat_flash_ok`) are still dropped by the PostHog allowlist.
 3. **Video generated** — `generation_start` then `generation_success` (or `generation_failed` for an irreversible failure), with `input_mode` `t2v` or `i2v` when known. Compare/batch is one start per model/job.
-4. **Added the web app to the phone home screen** — a **web-only** surface. The web app now has an Add to Home Screen offer; measure it there as `pwa_offer_shown` → `pwa_install_click` → `pwa_install_accepted` (Chromium `userChoice=accepted` or `appinstalled`, deduped). iOS only opens a guide sheet, so the add itself cannot be confirmed until a later `pwa_standalone_launch`. Desktop has no home-screen or social-share UI and does not emit `pwa_*` events.
+4. **Added the web app to the phone home screen** — a **web-only** surface. The web app now has an Add to Home Screen offer; measure it there as `pwa_offer_shown` → `pwa_install_click` → `pwa_install_accepted` (Chromium `userChoice=accepted` or `appinstalled`, deduped). iOS only opens a guide sheet, so the add itself cannot be confirmed until a later `pwa_standalone_launch`. Web `pwa_offer_shown` is sampled deterministically at 10% (`sample_rate=0.1`); weight impressions ×10 (divide by `sample_rate`), or restrict the whole funnel to sampled installs. Clicks and accepts stay full volume. Desktop has no home-screen or social-share UI and does not emit `pwa_*` events.
 5. **Social sharing** — **no existing share feature.** There is no `navigator.share`, no social-network buttons, and no share-complete callback. Clipboard copy of task IDs or prompts is not a social publish and is not captured. Do not invent `share_published`.
 
 Dashboard notes: filter `environment = production` for live traffic (exclude `synthetic` / `test`). Do not treat GitHub download counts as DAU. Do not compute revenue from these events.
 
 Desktop attribution is attached centrally at enqueue for every event, including
-session_end. First and last touch come from utm_attr in the client data directory.
+`app_open` with previous-session timing. First and last touch come from utm_attr in the client data directory.
 Only the five UTM fields are accepted, using plain initial_utm_* for first touch.
 Values are trimmed ASCII tokens of at most 80 characters; unsafe values are dropped
 and source/medium/campaign fall back to product defaults. Click IDs are excluded.
@@ -238,3 +240,21 @@ Desktop update checks emit update_check_start, update_available, update_download
 | `chat_need_login_show` | In-chat login gate shown | `source=send` |
 
 Captures fail open; forbidden fields remain rejected even if allowlisted.
+
+## Reserved engagement sampling switch
+
+`analytics_config.SAMPLE_NEVER_LOGGED_IN_ENGAGEMENT` defaults to `False`.
+`VS_ANALYTICS_SAMPLE_NEVER_LOGGED_IN_ENGAGEMENT` takes precedence (1/true/yes
+turns it on; any other present value turns it off). Only `app_open` and
+`surface_open` for installs lacking local `has_logged_in_once` are sampled.
+`login_success` persists that flag; logout never clears it. No account ID is stored.
+
+The shared pure hash strips hyphens, lowercases the install ID, then accumulates
+`n = (n * 33 + charCode) >>> 0`. Send engagement iff `n % 3 == 0`, with numeric
+`sample_rate=0.333`. With the switch off, engagement stays full volume and has no
+`sample_rate`. Login, generation, quota and payment stay full volume at all times.
+When enabled, weight only never-logged-in engagement by about three; funnels
+starting at sampled opens otherwise overstate conversion. The property allowlist
+accepts only numeric 0.1, 0.333, or 1 for `sample_rate`.
+
+Desktop has no PWA or example chips; no new events are added for either.
