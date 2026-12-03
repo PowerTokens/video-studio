@@ -1286,15 +1286,19 @@ ZH.update({'relogin_btn': '重新登录'})
 EN.update({'relogin_btn': 'Re-login'})
 ES.update({'relogin_btn': 'Volver a iniciar sesión'})
 PT.update({'relogin_btn': 'Entrar novamente'})
+ZH.update({'quota_continue': '积分不够了，充值后可以继续', 'session_expired': '登录已过期，请重新登录'})
+EN.update({'quota_continue': 'Credits are insufficient. Top up to continue.', 'session_expired': 'Your sign-in has expired. Please sign in again.'})
+ES.update({'quota_continue': 'No hay créditos suficientes. Recarga para continuar.', 'session_expired': 'Tu sesión ha caducado. Vuelve a iniciar sesión.'})
+PT.update({'quota_continue': 'Os créditos são insuficientes. Recarregue para continuar.', 'session_expired': 'Sua sessão expirou. Entre novamente.'})
 ZH.update({'credits_insufficient': '积分不足', 'credits_insufficient_tip': '当前有 %s 积分，本次生成约需 %s 积分。提示词已保留。', 'credits_insufficient_suggest': '建议充值 $%s（约 %s 积分）', 'topup_btn': '去充值', 'prompt_clear': '清空'})
 EN.update({'credits_insufficient': 'Insufficient credits', 'credits_insufficient_tip': 'You have %s credits. This generation needs about %s credits. Your prompt has been saved.', 'credits_insufficient_suggest': 'Suggested top-up: $%s (about %s credits)', 'topup_btn': 'Add credits', 'prompt_clear': 'Clear'})
 ES.update({'credits_insufficient': 'Créditos insuficientes', 'credits_insufficient_tip': 'Tienes %s créditos. Esta generación necesita unos %s créditos. Se ha guardado tu prompt.', 'credits_insufficient_suggest': 'Recarga sugerida: $%s (unos %s créditos)', 'topup_btn': 'Recargar', 'cost_estimate': 'Estimado: unos %s créditos', 'cloud_note': 'Las tareas siguen en la nube; recupéralas en Historial.', 'prompt_clear': 'Vaciar'})
 PT.update({'credits_insufficient': 'Créditos insuficientes', 'credits_insufficient_tip': 'Você tem %s créditos. Esta geração precisa de cerca de %s créditos. Seu prompt foi salvo.', 'credits_insufficient_suggest': 'Recarga sugerida: $%s (cerca de %s créditos)', 'topup_btn': 'Adicionar créditos', 'cost_estimate': 'Estimativa: cerca de %s créditos', 'cloud_note': 'As tarefas continuam na nuvem; retome-as em Histórico.', 'prompt_clear': 'Limpar'})
 
-ZH.update({'credits_relogin': '登录已过期，请重新登录以确认积分。提示词已保留；登录后请再次点击生成。', 'credits_unknown': '未知'})
-EN.update({'credits_relogin': 'Please sign in again to check your credits. Your prompt has been saved; click Generate again after signing in.', 'credits_unknown': 'unknown'})
-ES.update({'credits_relogin': 'Inicia sesión de nuevo para consultar tus créditos. Se ha guardado tu prompt; pulsa Generar después de iniciar sesión.', 'credits_unknown': 'desconocidos'})
-PT.update({'credits_relogin': 'Entre novamente para verificar seus créditos. Seu prompt foi salvo; clique em Gerar depois de entrar.', 'credits_unknown': 'desconhecidos'})
+ZH.update({'credits_relogin': '登录已过期，请重新登录', 'credits_unknown': '未知'})
+EN.update({'credits_relogin': 'Your sign-in has expired. Please sign in again.', 'credits_unknown': 'unknown'})
+ES.update({'credits_relogin': 'Tu sesión ha caducado. Vuelve a iniciar sesión.', 'credits_unknown': 'desconocidos'})
+PT.update({'credits_relogin': 'Sua sessão expirou. Entre novamente.', 'credits_unknown': 'desconhecidos'})
 
 STRINGS = {'zh': ZH, 'en': EN, 'es': ES, 'pt': PT}
 _current = None
@@ -1489,7 +1493,7 @@ def t(key, *args, count=None, platform=None):
     return value % args if args else value
 
 # Retry wording shared by paid surfaces outside Generate.
-ZH["credits_relogin_neutral"] = '登录已过期，请重新登录以确认积分。草稿已保留；登录后请重试。'
-EN["credits_relogin_neutral"] = 'Please sign in again to check your credits. Your draft has been saved; try again after signing in.'
-ES["credits_relogin_neutral"] = 'Inicia sesión de nuevo para consultar tus créditos. Tu borrador se ha guardado; vuelve a intentarlo después de iniciar sesión.'
-PT["credits_relogin_neutral"] = 'Entre novamente para verificar seus créditos. Seu rascunho foi salvo; tente novamente após entrar.'
+ZH["credits_relogin_neutral"] = '登录已过期，请重新登录'
+EN["credits_relogin_neutral"] = 'Your sign-in has expired. Please sign in again.'
+ES["credits_relogin_neutral"] = 'Tu sesión ha caducado. Vuelve a iniciar sesión.'
+PT["credits_relogin_neutral"] = 'Sua sessão expirou. Entre novamente.'

@@ -2403,10 +2403,12 @@ class App:
                 if kind == 'batch_update':
                     self.batch.update_job(text)
                     continue
-                from error_actions import append_action
+                from error_actions import append_action, user_message, recovery_kind
                 recovery_error = text
-                if 'pre-consume quota' in str(text).lower():
-                    text = t('credits_insufficient')
+                if recovery_kind(recovery_error):
+                    text = user_message(recovery_error)
+                elif 'pre-consume quota' in str(text).lower():
+                    text = t('quota_continue')
                 self.log.configure(state='normal')
                 self.log.insert('end', str(text) + '\n')
                 append_action(self.log, self, recovery_error)
