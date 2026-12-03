@@ -278,7 +278,7 @@ class ChatTab:
                 content, _ = chat_completions(key, api_messages, text_model=text_model)
                 self._pending.put(('ok', content))
             except Exception as exc:
-                self._pending.put(('err', str(exc)))
+                self._pending.put(('err', exc))
 
         threading.Thread(target=worker, daemon=True).start()
 
@@ -333,7 +333,10 @@ class ChatTab:
     def _on_error(self, detail):
         # Never pass raw exception text into analytics.
         self._analytics_chat_finish(False, error_code='UNKNOWN')
-        self._append_bubble('assistant', t('chat_error', detail))
+        from error_actions import append_action, user_message, recovery_kind
+        message = user_message(detail) if recovery_kind(detail) else t('chat_error', detail)
+        self._append_bubble('assistant', message)
+        append_action(self.thread, self.app, detail)
         self.status_var.set('')
         self._set_busy(False)
 
@@ -390,7 +393,7 @@ class ChatTab:
                     text_model=text_model, ratio=ratio, resolution=resolution)
                 self._pending.put(('batch_ok', (jobs, meta)))
             except Exception as exc:
-                self._pending.put(('err', str(exc)))
+                self._pending.put(('err', exc))
 
         threading.Thread(target=worker, daemon=True).start()
 

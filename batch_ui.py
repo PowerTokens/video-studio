@@ -287,10 +287,16 @@ class BatchTab:
         if not selection:
             return
         job = self.jobs[selection[0]]
-        text = t('job_detail', job['sheet'], job['row'], job['note'], job['output'], job['prompt'])
+        from error_actions import append_action, user_message, recovery_kind
+        note = job.get('note', '')
+        kind = job.get('error_kind') or recovery_kind(note)
+        if kind in ('AUTH', 'QUOTA'):
+            note = user_message(kind)
+        text = t('job_detail', job['sheet'], job['row'], note, job['output'], job['prompt'])
         self.detail.configure(state='normal')
         self.detail.delete('1.0', 'end')
         self.detail.insert('end', text)
+        append_action(self.detail, self.app, kind or (job.get('error_kind', '') + ' ' + job.get('note', '')))
         self.detail.configure(state='disabled')
 
     def select_all_task_rows(self, event=None):
@@ -576,7 +582,8 @@ class StoryboardDialog(tk.Toplevel):
             messagebox.showinfo(t('storyboard_title'), t('storyboard_ok', len(jobs)), parent=self)
             self.destroy()
         except Exception as exc:
-            messagebox.showerror(t('storyboard_title'), str(exc), parent=self)
+            from error_actions import show_error
+            show_error(self, self.app, t('storyboard_title'), exc)
         finally:
             try:
                 self.configure(cursor='')
