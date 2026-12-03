@@ -8,6 +8,7 @@ try:  # mcp 2.x renamed FastMCP to MCPServer
     from mcp.server.mcpserver import MCPServer as FastMCP
 except ImportError:  # mcp 1.x
     from mcp.server.fastmcp import FastMCP
+from models import DEFAULT_MODEL_ID
 from i18n import t
 
 mcp = FastMCP('powertokens-video-studio')
@@ -35,13 +36,13 @@ def list_models() -> str:
 
 
 @mcp.tool(description=t('mcp_estimate'))
-def estimate_cost(duration_s: int = 5, resolution: str = '720p', model: str = 'wan3.0-video') -> str:
+def estimate_cost(duration_s: int = 5, resolution: str = '720p', model: str = DEFAULT_MODEL_ID) -> str:
     return run(['estimate', '-d', str(duration_s), '-r', resolution, '-m', model])
 
 
 @mcp.tool(description=t('mcp_generate'))
 def generate_video(prompt: str, duration_s: int = 5, resolution: str = '720p', output: str = '',
-                   model: str = 'wan3.0-video') -> str:
+                   model: str = DEFAULT_MODEL_ID) -> str:
     args = ['generate', '-p', prompt, '-d', str(duration_s), '-r', resolution, '-m', model]
     if output:
         args += ['-o', output]
@@ -68,7 +69,7 @@ def compare_videos(prompt: str, models: str, duration_s: int = 5, resolution: st
 
 @mcp.tool(description=t('cli_storyboard_help'))
 def storyboard(script: str, output: str, clips: int = 0, duration_s: int = 8,
-               model: str = 'wan3.0-video', text_model: str = 'glm-4.7-flash',
+               model: str = DEFAULT_MODEL_ID, text_model: str = 'glm-4.7-flash',
                ratio: str = '9:16', resolution: str = '720p',
                chain: bool = False) -> str:
     # Write script to a temp file path via args expects a file — pass through env by writing in CLI.

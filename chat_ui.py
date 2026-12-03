@@ -16,7 +16,7 @@ from chat_helpers import (
     script_outline_from_chat,
 )
 from i18n import get_language, t
-from models import list_models
+from models import DEFAULT_MODEL_ID, list_models
 from storyboard import (
     ALLOWED_TEXT_MODELS,
     DEFAULT_TEXT_MODEL,
@@ -33,7 +33,7 @@ def _catalog_hint():
     try:
         return ', '.join(spec.id for spec in list_models())
     except Exception:
-        return 'wan3.0-video'
+        return DEFAULT_MODEL_ID
 
 
 class ChatTab:
@@ -278,7 +278,7 @@ class ChatTab:
                 content, _ = chat_completions(key, api_messages, text_model=text_model)
                 self._pending.put(('ok', content))
             except Exception as exc:
-                self._pending.put(('err', str(exc)))
+                self._pending.put(('err', exc))
 
         threading.Thread(target=worker, daemon=True).start()
 
@@ -333,7 +333,10 @@ class ChatTab:
     def _on_error(self, detail):
         # Never pass raw exception text into analytics.
         self._analytics_chat_finish(False, error_code='UNKNOWN')
-        self._append_bubble('assistant', t('chat_error', detail))
+        from error_actions import append_action, user_message, recovery_kind
+        message = user_message(detail) if recovery_kind(detail) else t('chat_error', detail)
+        self._append_bubble('assistant', message)
+        append_action(self.thread, self.app, detail)
         self.status_var.set('')
         self._set_busy(False)
 
@@ -378,7 +381,7 @@ class ChatTab:
         duration = int(plan.get('duration') or 8)
         ratio = str(plan.get('ratio') or '9:16')
         resolution = str(plan.get('resolution') or '720p')
-        model_id = str(plan.get('model') or 'wan3.0-video')
+        model_id = str(plan.get('model') or DEFAULT_MODEL_ID)
         self._set_busy(True)
         self.status_var.set(t('chat_splitting'))
         self._schedule_poll()
@@ -390,7 +393,7 @@ class ChatTab:
                     text_model=text_model, ratio=ratio, resolution=resolution)
                 self._pending.put(('batch_ok', (jobs, meta)))
             except Exception as exc:
-                self._pending.put(('err', str(exc)))
+                self._pending.put(('err', exc))
 
         threading.Thread(target=worker, daemon=True).start()
 

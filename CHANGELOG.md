@@ -4,6 +4,14 @@ All notable changes to PowerTokens Video Studio. Versions before 1.10 were relea
 
 ## Unreleased
 
+## [1.22](https://github.com/PowerTokens/video-studio/releases/tag/v1.22.0) - 2026-12-03
+
+- **Seedance 2.0 Mini is the default model.** The model picker leads with Mini, matching the web app; Wan 3.0 stays available and older records still resume as Wan.
+- **Top-up and re-login beside errors.** When chat, AI planning, script split, storyboard or batch hits a credit shortfall, a plain message and a Top up button open the in-app package picker; an expired sign-in shows Sign in again. Raw HTTP 401/402 text is no longer shown.
+- **Quieter free chat.** A billing rejection on the free text model no longer exposes upstream billing detail.
+- **Less analytics volume.** Session and surface events are reduced; payment and generation funnel events are unchanged.
+- The Apple Silicon Mac app remains an unsigned Beta.
+
 ## [1.21](https://github.com/PowerTokens/video-studio/releases/tag/v1.21.0) - 2026-11-25
 
 - **Generate credit gate.** Generate stays disabled when the estimated cost exceeds the signed-in balance, with a tip that can open in-app top-up. The prompt can be cleared, and Chat history is persisted.

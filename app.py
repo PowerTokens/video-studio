@@ -155,12 +155,12 @@ class App:
         self._update_progress_text = ''
         self._update_fail_kind = None
         self._update_dismissed_session = False
+        self._boot_analytics()
         self.build_ui()
         self.load_keys()
         self._load_oauth_session()
         self._restore_generate_form()
         self.refresh_history()
-        self._boot_analytics()
         root.after(150, self.drain)
         root.protocol('WM_DELETE_WINDOW', self.close)
         self._bind_analytics_focus()
@@ -1448,7 +1448,7 @@ class App:
             return
         self._analytics_booted = True
         try:
-            analytics.boot(app_version=VERSION)
+            analytics.boot(app_version=VERSION, initial_surface='generate')
         except Exception:
             return
 
@@ -2034,7 +2034,7 @@ class App:
                 operation(client)
                 self.events.put(('done', t('downloaded')))
             except TaskError as exc:
-                self.events.put(('done', str(exc)))
+                self.events.put(('done', exc))
             except Exception:
                 self.events.put(('done', t('unfinished')))
         threading.Thread(target=worker, daemon=True).start()
@@ -2403,10 +2403,15 @@ class App:
                 if kind == 'batch_update':
                     self.batch.update_job(text)
                     continue
-                if 'pre-consume quota' in str(text).lower():
-                    text = t('credits_insufficient')
+                from error_actions import append_action, user_message, recovery_kind
+                recovery_error = text
+                if recovery_kind(recovery_error):
+                    text = user_message(recovery_error)
+                elif 'pre-consume quota' in str(text).lower():
+                    text = t('quota_continue')
                 self.log.configure(state='normal')
-                self.log.insert('end', text + '\n')
+                self.log.insert('end', str(text) + '\n')
+                append_action(self.log, self, recovery_error)
                 self.log.see('end')
                 self.log.configure(state='disabled')
                 if kind in ('compare_status', 'compare_output'):

@@ -11,11 +11,14 @@ import wan_core as w
 
 class RegistryTests(unittest.TestCase):
     def test_default_and_order(self):
-        self.assertEqual(models.DEFAULT_MODEL_ID, 'wan3.0-video')
+        self.assertEqual(models.DEFAULT_MODEL_ID, 'dreamina-seedance-2-0-mini-260615')
         ids = [m.id for m in models.list_models()]
-        # Discounted models are listed first (Fast -50%, Mini -60%).
-        self.assertEqual(ids[0], 'dreamina-seedance-2-0-fast-260128')
-        self.assertEqual(ids[1], 'dreamina-seedance-2-0-mini-260615')
+        # The default (Mini, -60%) leads, then the other discounted model (Fast, -50%).
+        self.assertEqual(ids[0], 'dreamina-seedance-2-0-mini-260615')
+        self.assertEqual(ids[1], 'dreamina-seedance-2-0-fast-260128')
+        for spec in models.MODELS.values():
+            self.assertNotIn('solid default', spec.description_en)
+            self.assertNotIn('作为默认选项', spec.description_zh)
         self.assertIn('wan3.0-video', ids)
         self.assertIn('kling-v3', ids)
         self.assertIn('dreamina-seedance-2-0-260128', ids)
@@ -48,7 +51,7 @@ class RegistryTests(unittest.TestCase):
         self.assertEqual(models.resolve_model_id('Seedance 2.0'), 'dreamina-seedance-2-0-260128')
         self.assertEqual(models.resolve_model_id('seedance mini'), 'dreamina-seedance-2-0-mini-260615')
         self.assertEqual(models.resolve_model_id('kling v3'), 'kling-v3')
-        self.assertEqual(models.resolve_model_id(''), 'wan3.0-video')
+        self.assertEqual(models.resolve_model_id(''), 'dreamina-seedance-2-0-mini-260615')
         with self.assertRaises(KeyError):
             models.resolve_model_id('kling-video-o1')
 
@@ -202,12 +205,12 @@ class BatchModelColumnTests(unittest.TestCase):
         self.assertEqual(job['model'], 'kling-v3')
         self.assertEqual(job['payload']['model_name'], 'kling-v3')
 
-    def test_missing_model_defaults_wan(self):
+    def test_missing_model_defaults_to_mini(self):
         from batch_import import build_job
         job = build_job('S', 2, {'prompt': 0, 'duration': 1, 'resolution': 2},
                         ['一只猫', '5', '720p'])
-        self.assertEqual(job['model'], 'wan3.0-video')
-        self.assertEqual(job['payload']['model'], 'wan3.0-video')
+        self.assertEqual(job['model'], 'dreamina-seedance-2-0-mini-260615')
+        self.assertEqual(job['payload']['model'], 'dreamina-seedance-2-0-mini-260615')
 
 
     def test_h3_t2v_request(self):
