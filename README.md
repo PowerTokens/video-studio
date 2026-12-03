@@ -2,7 +2,7 @@
 
 **English** | [简体中文](README.zh-CN.md)
 
-Free open-source Video Studio **1.22** ([Windows desktop](../../releases/latest), an unsigned Apple Silicon Mac Beta app, and a [web companion](https://powertokens.github.io/video-studio-web/)) for **Wan · Seedance · Kling · and more** — chat, AI planning, Excel/CSV batch, compare, storyboard, in-app top-up, safe resume.
+Free open-source Video Studio **1.22** ([Windows desktop](../../releases/latest), an unsigned Apple Silicon Mac Beta app, and a [web companion](https://powertokens.github.io/video-studio-web/)) for **Wan · Seedance · Kling · and more** — chat, AI planning, Excel/CSV batch, compare, storyboard, Seedance 2.0 Mini default, in-app top-up and re-login on errors, safe resume.
 
 ![Demo: a clip generated with Wan 3.0](docs/images/demo.gif)
 
@@ -14,11 +14,11 @@ If you use Video Studio, please star this repository and follow [@PowerTokens](h
 
 | Display name | Model ID | Promo / list (without video) | Docs / pricing |
 |---|---|---|---|
-| Wan 3.0 (default) | `wan3.0-video` | — | [model page](https://powertokens.ai/models/wan3.0-video?utm_source=github&utm_medium=oss&utm_campaign=video-studio) · [API](https://docs.powertokens.ai/en/zmodelVideo/ali/wan3.0-video-generation?utm_source=github&utm_medium=oss&utm_campaign=video-studio) |
+| Wan 3.0 | `wan3.0-video` | — | [model page](https://powertokens.ai/models/wan3.0-video?utm_source=github&utm_medium=oss&utm_campaign=video-studio) · [API](https://docs.powertokens.ai/en/zmodelVideo/ali/wan3.0-video-generation?utm_source=github&utm_medium=oss&utm_campaign=video-studio) |
 | Wan 3.0 Prime | `wan3.0-video-prime` | — | [model page](https://powertokens.ai/models/wan3.0-video-prime?utm_source=github&utm_medium=oss&utm_campaign=video-studio) · [API](https://docs.powertokens.ai/en/zmodelVideo/ali/wan3.0-video-generation?utm_source=github&utm_medium=oss&utm_campaign=video-studio) |
 | Seedance 2.0 | `dreamina-seedance-2-0-260128` | list ≈$0.069–$0.778/s by resolution | [model page](https://powertokens.ai/models/dreamina-seedance-2-0-260128?utm_source=github&utm_medium=oss&utm_campaign=video-studio) · [API](https://docs.powertokens.ai/en/zmodelVideo/byteplus/dreamina-seedance-2-0-text-to-video?utm_source=github&utm_medium=oss&utm_campaign=video-studio) |
 | Seedance 2.0 Fast | `dreamina-seedance-2-0-fast-260128` | **限时 −50%** · ~~$0.121~~ → **$0.061**/s · ~~$5.6~~ → **$2.8**/1M tokens | [model page](https://powertokens.ai/models/dreamina-seedance-2-0-fast-260128?utm_source=github&utm_medium=oss&utm_campaign=video-studio) · [API](https://docs.powertokens.ai/en/zmodelVideo/byteplus/dreamina-seedance-2-0-fast-text-to-video?utm_source=github&utm_medium=oss&utm_campaign=video-studio) |
-| Seedance 2.0 Mini | `dreamina-seedance-2-0-mini-260615` | **限时 −60%** · ~~$0.076~~ → **$0.031**/s · ~~$3.5~~ → **$1.4**/1M tokens | [model page](https://powertokens.ai/models/dreamina-seedance-2-0-mini-260615?utm_source=github&utm_medium=oss&utm_campaign=video-studio) · [API](https://docs.powertokens.ai/en/zmodelVideo/byteplus/dreamina-seedance-2-0-mini-text-to-video?utm_source=github&utm_medium=oss&utm_campaign=video-studio) |
+| Seedance 2.0 Mini (default) | `dreamina-seedance-2-0-mini-260615` | **限时 −60%** · ~~$0.076~~ → **$0.031**/s · ~~$3.5~~ → **$1.4**/1M tokens | [model page](https://powertokens.ai/models/dreamina-seedance-2-0-mini-260615?utm_source=github&utm_medium=oss&utm_campaign=video-studio) · [API](https://docs.powertokens.ai/en/zmodelVideo/byteplus/dreamina-seedance-2-0-mini-text-to-video?utm_source=github&utm_medium=oss&utm_campaign=video-studio) |
 | Seedance 2.5 | `dreamina-seedance-2-5-260628` | — | [model page](https://powertokens.ai/models/dreamina-seedance-2-5-260628?utm_source=github&utm_medium=oss&utm_campaign=video-studio) · [API](https://docs.powertokens.ai/en/zmodelVideo/byteplus/dreamina-seedance-2-5-text-to-video?utm_source=github&utm_medium=oss&utm_campaign=video-studio) |
 | kling v3 | `kling-v3` | — | [model page](https://powertokens.ai/models/kling-v3?utm_source=github&utm_medium=oss&utm_campaign=video-studio) · [API](https://docs.powertokens.ai/en/zmodelVideo/kling/kling-v3-text2video?utm_source=github&utm_medium=oss&utm_campaign=video-studio) |
 
@@ -31,11 +31,11 @@ Pick a model in the desktop UI, pass `--model` on the CLI, set `model` on MCP to
 - **English and Chinese interface**: switch any time with the **中文 / English** toggle in the top-right corner. On first launch the app follows the Windows display language, or the macOS UI language.
 - **Use cases:** short-drama batch production remains a headline use case; also product demos, talking-head clips and social posts.
 - **Continue from previous clip:** optional Batch checkbox uses the previous row’s last frame as the next first frame (Seedance/Kling use embedded images; Wan data-URL support needs a live-key check). The Windows and Mac builds bundle the frame tool (about 70–80 MB on Windows).
-- **Chat tab (对话):** refine what to shoot with a text model, then **Fill Generate** (prefill the single-clip form) or **Split to batch** (storyboard into Batch preview). Four text models: `glm-4.7-flash` (free default), `deepseek-flash`, `MiniMax-M2.7`, `glm-5.3-flash`.
+- **Chat tab (对话):** refine what to shoot with a text model, then **Fill Generate** (prefill the single-clip form) or **Split to batch** (storyboard into Batch preview). Four text models: `glm-4.7-flash` (free default), `deepseek-flash`, `MiniMax-M2.7`, `glm-5.3-flash`. Free chat stays quieter when billing rejects a request.
 - **AI planning from Generate:** a “Can't write it? Let AI help me plan” control on the Generate tab opens Chat with the current prompt. Applying a plan fills the Generate form and highlights the fields that changed.
 - **From script** (Batch tab): paste a script/outline; the same four text models split it into clip prompts for the preview table (`glm-4.7-flash` free default).
 - **Compare models**: send one prompt to 2–3 models (Compare tab, CLI `compare`, or MCP `compare_videos`), see side-by-side status and open the best file. Outputs land in a `compare/` subfolder as `name_model-short.mp4`.
-- **Model picker**: choose Wan 3.0 (default), Wan 3.0 Prime, Seedance 2.0, Seedance 2.0 Fast (**−50%**), Seedance 2.0 Mini (**−60%**), Seedance 2.5 or kling v3. Duration / resolution / ratio controls update to what that model allows.
+- **Model picker**: choose Seedance 2.0 Mini (**−60%**, default; leads the picker), Wan 3.0, Wan 3.0 Prime, Seedance 2.0, Seedance 2.0 Fast (**−50%**), Seedance 2.5 or kling v3. Duration / resolution / ratio controls update to what that model allows.
 - **Single video**: prompt, duration, resolution and ratio (limits depend on the model), optional first/last frame and reference image / video / audio URLs, seed (where supported). Duration and ratio are detected from the prompt in English or Chinese. Native audio is on when the model supports it.
 - **Batch from Excel / CSV**: one row per clip, English or Chinese column headers, optional `Model` column (blank = Wan 3.0). Old templates with only a `Prompt` or legacy `Wan 3.0 Prompt` column keep working. Bounded concurrency (1–8 generations, 1–4 downloads), per-row status colors and CSV export of results.
 - **Shared character settings for episodic series**: one cast description is added in front of every episode prompt, so characters stay consistent across rows.
@@ -44,7 +44,7 @@ Pick a model in the desktop UI, pass `--model` on the CLI, set `model` on MCP to
 - **Key pool**: add several keys; batch rows rotate the preferred key.
 - **No double charging**: a new key is tried only when a submission is explicitly rejected before any Task ID exists. Timeouts, 5xx and unclear responses are never retried automatically.
 - **Encrypted key storage**: keys stay in memory by default. On Windows, "remember" saves them with DPAPI (bound to your Windows account). On macOS, "remember" saves them in the login Keychain (this macOS user only).
-- **In-app credit top-up:** after you sign in, the credits chip in the header opens checkout. You can pick a package or enter a custom amount and pay by credit card or PayPal; credits refresh in the app when payment completes. History and invoices still open the official billing page.
+- **In-app credit top-up:** after you sign in, the credits chip in the header opens checkout. You can pick a package or enter a custom amount and pay by credit card or PayPal; credits refresh in the app when payment completes. History and invoices still open the official billing page. Credit and sign-in errors show plain messages with top-up and re-login buttons.
 - **In-app update check:** on startup the app checks the latest GitHub release in the background (at most once a day). If a newer version is available, a banner offers Download or Later.
 - Optional CLI (`pt_wan.py`) and MCP server (`mcp_server.py`).
 
