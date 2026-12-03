@@ -25,6 +25,18 @@ class RecoveryTests(unittest.TestCase):
         self.assertEqual(i18n.ZH['credits_relogin'], '登录已过期，请重新登录')
         self.assertEqual(i18n.ZH['credits_relogin_neutral'], '登录已过期，请重新登录')
 
+    def test_free_chat_402_is_quiet(self):
+        # Billing rejections on the free text model never leak upstream detail into the chat.
+        raw = 'HTTP 402: insufficient_user_quota pre-consume FAKE_FIXTURE_ONLY'
+        for exc in (raw, RuntimeError(raw), TaskError(raw, 'QUOTA')):
+            self.assertEqual(error_actions.recovery_kind(exc), 'QUOTA')
+            msg = error_actions.user_message(exc)
+            self.assertEqual(msg, i18n.t('quota_continue'))
+            for leak in ('402', 'insufficient_user_quota', 'pre-consume', 'FAKE_FIXTURE_ONLY'):
+                self.assertNotIn(leak, msg)
+        # Non-billing errors keep their original text.
+        self.assertEqual(error_actions.user_message('network down'), 'network down')
+
     def test_user_message_hides_raw_bodies(self):
         forbidden = ('invalid api key', 'HTTP 401', 'HTTP 402', 'Account → Advanced', '账号 → 高级')
         cases = {
