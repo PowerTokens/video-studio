@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
-# Smoke-check the unsigned Apple Silicon app on the Mac that just built it.
+# Smoke-check the unsigned universal2 app on an Apple silicon or Intel Mac.
+#
+# CI runs this natively on macos-15 (arm64) and macos-15-intel (x86_64)
+# against the same build artifact. A Rosetta-translated shell is refused so
+# the Intel result really is the x86_64 slice on Intel hardware.
 #
 # Confirms the .app, .dmg, .zip, and checksums, then launches the packaged
 # binary with a throw-away data directory. No real credentials, no paid API
@@ -15,10 +19,19 @@ if [[ "$(uname -s)" != "Darwin" ]]; then
   echo "macos_app_smoke.sh must run on macOS. Current host: $(uname -s)." >&2
   exit 1
 fi
-if [[ "$(uname -m)" != "arm64" ]]; then
-  echo "Smoke check is for the Apple Silicon build. Current architecture: $(uname -m)." >&2
+HOST_ARCH="$(uname -m)"
+case "$HOST_ARCH" in
+  arm64|x86_64) ;;
+  *)
+    echo "Unsupported Mac architecture: $HOST_ARCH" >&2
+    exit 1
+    ;;
+esac
+if [[ "$(sysctl -in sysctl.proc_translated 2>/dev/null || echo 0)" == "1" ]]; then
+  echo "This shell runs under Rosetta. Run the smoke check natively." >&2
   exit 1
 fi
+echo "Host: $HOST_ARCH ($(sysctl -n machdep.cpu.brand_string 2>/dev/null || echo unknown CPU)), macOS $(sw_vers -productVersion)"
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
@@ -26,11 +39,12 @@ cd "$ROOT"
 APP="${1:-dist/PowerTokensVideoStudio.app}"
 BIN="$APP/Contents/MacOS/PowerTokensVideoStudio"
 PLIST="$APP/Contents/Info.plist"
-DMG="dist/PowerTokensVideoStudio-macOS-arm64.dmg"
-ZIP="dist/PowerTokensVideoStudio-macOS-arm64.app.zip"
+DMG="${PT_MAC_DMG:-dist/PowerTokensVideoStudio-macOS-universal.dmg}"
+ZIP="${PT_MAC_ZIP:-dist/PowerTokensVideoStudio-macOS-universal.app.zip}"
 SUMS="dist/SHA256SUMS.txt"
 SMOKE_DIR="dist/smoke"
 mkdir -p "$SMOKE_DIR"
+echo "$HOST_ARCH" > "$SMOKE_DIR/host-arch.txt"
 
 if [[ ! -d "$APP" || ! -x "$BIN" ]]; then
   echo "Missing packaged app or binary: $APP" >&2
@@ -39,10 +53,12 @@ fi
 
 ARCHS="$(lipo -archs "$BIN")"
 echo "Packaged binary architectures: $ARCHS"
-if ! printf '%s\n' "$ARCHS" | grep -qw arm64; then
-  echo "Expected an arm64 executable, got: $ARCHS" >&2
-  exit 1
-fi
+for arch in arm64 x86_64; do
+  if ! printf '%s\n' "$ARCHS" | grep -qw "$arch"; then
+    echo "Expected a universal2 (arm64 + x86_64) executable, got: $ARCHS" >&2
+    exit 1
+  fi
+done
 
 VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$PLIST")"
 echo "CFBundleShortVersionString: $VERSION"
