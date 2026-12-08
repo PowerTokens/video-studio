@@ -103,6 +103,23 @@ def _x86_counterpart(rel: str, x86_root: Path):
     return None
 
 
+def _lipo_into(dest: Path, first: Path, second: Path) -> None:
+    """Write a fat file at dest from the arm64/x86_64 slices of first + second."""
+    slices = []
+    for src in (first, second):
+        archs = lipo_archs(src) or []
+        if len(archs) != 1 or archs[0] not in REQUIRED_ARCHS:
+            raise RuntimeError('%s: expected one arm64 or x86_64 slice, got %s' % (src, archs))
+        slices.append(src)
+    if lipo_archs(first) == lipo_archs(second):
+        raise RuntimeError('%s and %s have the same architecture' % (first, second))
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    fat = dest.with_name(dest.name + '.fat-tmp')
+    subprocess.run(['lipo', '-create', str(first), str(second), '-output', str(fat)], check=True)
+    shutil.copymode(first, fat)
+    os.replace(fat, dest)
+
+
 def fuse_one(dist_name: str, work: Path) -> list[str]:
     dist = importlib.metadata.distribution(dist_name)
     version = dist.version
@@ -128,7 +145,9 @@ def fuse_one(dist_name: str, work: Path) -> list[str]:
         zf.extractall(x86_root)
 
     lines = ['%s %s <- %s' % (dist_name, version, wheel.name)]
-    missing = []
+    site = Path(dist.locate_file(''))
+    used = set()
+    unmatched_arm = []
     for rel in dist.files or []:
         path = Path(dist.locate_file(rel))
         if not is_macho(path):
@@ -139,18 +158,40 @@ def fuse_one(dist_name: str, work: Path) -> list[str]:
             continue
         other = _x86_counterpart(str(rel), x86_root)
         if other is None:
-            missing.append(str(rel))
+            unmatched_arm.append(path)
             continue
-        other_archs = lipo_archs(other) or []
-        if 'x86_64' not in other_archs:
-            raise RuntimeError('%s from the x86_64 wheel has archs %s' % (other, other_archs))
-        fat = path.with_name(path.name + '.fat-tmp')
-        subprocess.run(['lipo', '-create', str(path), str(other), '-output', str(fat)], check=True)
-        shutil.copymode(path, fat)
-        os.replace(fat, path)
+        used.add(other.resolve())
+        _lipo_into(path, path, other)
         lines.append('  fused: %s (%s + %s)' % (rel, ','.join(archs), other.name))
+
+    # Vendored libraries can differ by name between the two wheels (pillow
+    # 11.3: arm64 ships libz.1.3.1.zlib-ng.dylib, x86_64 ships libz.1.3.1.dylib).
+    # Each slice keeps loading the name it was linked against, so write a fat
+    # file under both names: arm64 name = arm64 + x86_64, and the x86_64 name
+    # = x86_64 + arm64. The extra slices are never loaded, only present.
+    unmatched_x86 = [f for f in x86_root.rglob('*')
+                     if f.resolve() not in used and is_macho(f)
+                     and not (site / f.relative_to(x86_root)).exists()]
+    def base(p):
+        return (p.parent.relative_to(site) if site in p.parents else p.parent.relative_to(x86_root),
+                p.name.split('.')[0])
+    missing = []
+    for path in unmatched_arm:
+        key = base(path)
+        partners = [f for f in unmatched_x86 if base(f) == key]
+        if len(partners) != 1:
+            missing.append(str(path.relative_to(site)))
+            continue
+        other = partners[0]
+        unmatched_x86.remove(other)
+        x86_dest = site / other.relative_to(x86_root)
+        _lipo_into(x86_dest, other, path)
+        _lipo_into(path, path, other)
+        lines.append('  fused renamed pair: %s <-> %s' % (path.relative_to(site), x86_dest.relative_to(site)))
+    if unmatched_x86:
+        missing += ['x86_64-only ' + str(f.relative_to(x86_root)) for f in unmatched_x86]
     if missing:
-        raise RuntimeError('%s: no x86_64 counterpart for %s' % (dist_name, ', '.join(missing)))
+        raise RuntimeError('%s: no counterpart for %s' % (dist_name, ', '.join(missing)))
     return lines
 
 
