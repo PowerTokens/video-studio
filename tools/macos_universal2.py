@@ -153,10 +153,13 @@ def fuse_one(dist_name: str, work: Path) -> list[str]:
         if not is_macho(path):
             continue
         archs = lipo_archs(path) or []
+        other = _x86_counterpart(str(rel), x86_root)
         if all(a in archs for a in REQUIRED_ARCHS):
+            # Re-run: already merged. Mark its x86_64 source as accounted for.
+            if other is not None:
+                used.add(other.resolve())
             lines.append('  already fat: %s' % rel)
             continue
-        other = _x86_counterpart(str(rel), x86_root)
         if other is None:
             unmatched_arm.append(path)
             continue
