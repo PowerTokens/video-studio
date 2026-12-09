@@ -1,6 +1,9 @@
 name: Build macOS app
 
-# Unsigned Apple Silicon desktop build. No Apple Developer ID, no notarization,
+# Unsigned universal2 (Apple silicon + Intel) desktop build. The app is built
+# once on macos-15 (arm64) with the python.org universal2 Python, then the same
+# artifact is smoke-launched and accepted natively on macos-15 (arm64) and
+# macos-15-intel (x86_64, not Rosetta). No Apple Developer ID, no notarization,
 # and no signing secrets. workflow_dispatch builds a preview artifact without
 # a version tag. pull_request builds a preview when mac packaging or desktop
 # platform files change, so a package can be reviewed before merge. A v* tag
@@ -28,6 +31,8 @@ on:
       - 'tools/make_icns.sh'
       - 'tools/macos_app_smoke.sh'
       - 'tools/macos_acceptance.py'
+      - 'tools/macos_universal2.py'
+      - 'tools/pyi_rth_imageio_ffmpeg_universal.py'
       - 'tools/https_fixture.py'
       - 'tools/prepare_analytics_config.py'
       - 'tools/pyinstaller_analytics_flags.py'
@@ -49,24 +54,46 @@ concurrency:
 
 jobs:
   build:
-    # macos-15 is GitHub's arm64 image. The Intel variant is macos-15-intel.
-    # macos-latest currently also points at an arm64 image, but the exact OS
-    # version moves; pin here so preview builds stay on a known Apple Silicon runner.
+    # macos-15 is GitHub's arm64 image. Pinned so the build host stays a known
+    # Apple silicon runner. The Intel check runs in the verify job.
     runs-on: macos-15
+    env:
+      # Last python.org 3.12 release with a macOS installer (universal2).
+      PY_UNIVERSAL2_VERSION: '3.12.10'
+      PY_UNIVERSAL2_PKG_SHA256: '8373e58da4ea146b3eb1c1f9834f19a319440b6b679b06050b1f9ee3237aa8e4'
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
       - name: Require Apple Silicon
         run: |
           uname -sm
           test "$(uname -m)" = "arm64"
           sysctl -n machdep.cpu.brand_string || true
+      - name: Install universal2 Python (python.org)
+        # setup-python's macOS Python is arm64-only, so it cannot feed
+        # PyInstaller --target-arch universal2. The installer is pinned by
+        # SHA-256 and must carry the Python Software Foundation signature.
+        run: |
+          set -euo pipefail
+          PKG="$RUNNER_TEMP/python-universal2.pkg"
+          curl -fsSL -o "$PKG" "https://www.python.org/ftp/python/${PY_UNIVERSAL2_VERSION}/python-${PY_UNIVERSAL2_VERSION}-macos11.pkg"
+          echo "${PY_UNIVERSAL2_PKG_SHA256}  $PKG" | shasum -a 256 -c -
+          pkgutil --check-signature "$PKG" | tee "$RUNNER_TEMP/python-pkg-signature.txt"
+          grep -q "Python Software Foundation" "$RUNNER_TEMP/python-pkg-signature.txt"
+          sudo installer -pkg "$PKG" -target /
+          PY=/Library/Frameworks/Python.framework/Versions/3.12/bin/python3.12
+          "$PY" -m venv "$RUNNER_TEMP/py-universal2"
+          echo "$RUNNER_TEMP/py-universal2/bin" >> "$GITHUB_PATH"
+      - name: Confirm universal2 interpreter
+        run: |
+          which python
+          python tools/macos_universal2.py check-python
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
           python -m pip install "pyinstaller>=6,<7" -r requirements.txt
+      - name: Merge x86_64 slices into compiled dependencies
+        # pillow and imageio-ffmpeg publish separate arm64 and x86_64 wheels.
+        run: python tools/macos_universal2.py fuse-deps
       - name: Run tests
         env:
           PYTHONUTF8: '1'
@@ -100,9 +127,80 @@ jobs:
           PYTHONUTF8: '1'
         run: |
           python -c "import analytics_config; k=analytics_config.load()['project_key']; assert analytics_config.public_project_key(k), 'missing or non-public project key'; print('public_capture_token_ok len=' + str(len(k)))"
-      - name: Build unsigned app, DMG and zip
+      - name: Build unsigned universal2 app, DMG and zip
         # Same packaging as Build-Mac.sh. Tests already ran in the previous step.
+        # Build-Mac.sh fails unless every Mach-O file has arm64 and x86_64.
         run: bash Build-Mac.sh --skip-tests --no-venv
+      - name: Package sizes
+        run: ls -l dist/*.dmg dist/*.app.zip && du -sh dist/PowerTokensVideoStudio.app
+      - name: Upload macOS artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: PowerTokensVideoStudio-macOS-universal
+          path: |
+            dist/PowerTokensVideoStudio-macOS-universal.dmg
+            dist/PowerTokensVideoStudio-macOS-universal.app.zip
+            dist/GATEKEEPER.txt
+            dist/SHA256SUMS.txt
+            dist/universal2-check.txt
+          if-no-files-found: error
+      - name: Upload arm64-named copies (tags only)
+        # Byte-identical copies under the old names, for existing links and
+        # the 1.18-1.22 in-app updater. Not uploaded on preview runs.
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: actions/upload-artifact@v4
+        with:
+          name: PowerTokensVideoStudio-macOS-arm64-compat
+          path: |
+            dist/PowerTokensVideoStudio-macOS-arm64.dmg
+            dist/PowerTokensVideoStudio-macOS-arm64.app.zip
+            dist/SHA256SUMS-compat.txt
+          if-no-files-found: error
+
+  verify:
+    # Same artifact, launched natively on each architecture.
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            arch: arm64
+          - runner: macos-15-intel
+            arch: x86_64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        # Native Python for the acceptance harness only. The app under test
+        # is the packaged artifact, which carries its own Python.
+        with:
+          python-version: '3.12'
+      - name: Require native ${{ matrix.arch }}
+        run: |
+          uname -sm
+          sw_vers
+          sysctl -n machdep.cpu.brand_string || true
+          test "$(uname -m)" = "${{ matrix.arch }}"
+          test "$(sysctl -in sysctl.proc_translated 2>/dev/null || echo 0)" != "1"
+          python -c "import platform; m=platform.machine(); print('python machine', m); assert m == '${{ matrix.arch }}'"
+      - name: Install harness dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: PowerTokensVideoStudio-macOS-universal
+          path: dist
+      - name: Unpack the app from the artifact zip
+        run: |
+          set -euo pipefail
+          UNZ="$RUNNER_TEMP/unz"
+          rm -rf "$UNZ" dist/PowerTokensVideoStudio.app
+          ditto -x -k dist/PowerTokensVideoStudio-macOS-universal.app.zip "$UNZ"
+          mv "$UNZ/PowerTokensVideoStudio.app" dist/
+          lipo -archs dist/PowerTokensVideoStudio.app/Contents/MacOS/PowerTokensVideoStudio
+          head -1 dist/universal2-check.txt
       - name: Verify packages and smoke-launch the app
         env:
           PYTHONUTF8: '1'
@@ -113,30 +211,20 @@ jobs:
           PYTHONUTF8: '1'
           # Isolated Keychain item names so this job never reads or writes
           # a real remembered-key item. Dummy values only.
-          PT_KEYCHAIN_SERVICE: PowerTokens Video Studio CI ${{ github.run_id }}
-          PT_KEYCHAIN_ACCOUNT: accept-dummy-${{ github.run_id }}
-        run: python tools/macos_acceptance.py --app dist/PowerTokensVideoStudio.app --dmg dist/PowerTokensVideoStudio-macOS-arm64.dmg --out dist/acceptance
-      - name: Upload macOS artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: PowerTokensVideoStudio-macOS-arm64
-          path: |
-            dist/PowerTokensVideoStudio-macOS-arm64.dmg
-            dist/PowerTokensVideoStudio-macOS-arm64.app.zip
-            dist/GATEKEEPER.txt
-            dist/SHA256SUMS.txt
-          if-no-files-found: error
+          PT_KEYCHAIN_SERVICE: PowerTokens Video Studio CI ${{ github.run_id }} ${{ matrix.arch }}
+          PT_KEYCHAIN_ACCOUNT: accept-dummy-${{ github.run_id }}-${{ matrix.arch }}
+        run: python tools/macos_acceptance.py --app dist/PowerTokensVideoStudio.app --dmg dist/PowerTokensVideoStudio-macOS-universal.dmg --out dist/acceptance
       - name: Upload smoke evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: macos-smoke-evidence
+          name: macos-smoke-evidence-${{ matrix.arch }}
           path: dist/smoke/
           if-no-files-found: ignore
       - name: Upload acceptance evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: macos-acceptance
+          name: macos-acceptance-${{ matrix.arch }}
           path: dist/acceptance/
           if-no-files-found: ignore

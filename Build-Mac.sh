@@ -1,16 +1,32 @@
 #!/usr/bin/env bash
-# Unsigned Apple Silicon build of PowerTokens Video Studio.
+# Unsigned universal2 (Apple silicon + Intel) build of PowerTokens Video Studio.
 #
 # Produces:
 #   dist/PowerTokensVideoStudio.app
-#   dist/PowerTokensVideoStudio-macOS-arm64.dmg
-#   dist/PowerTokensVideoStudio-macOS-arm64.app.zip
+#   dist/PowerTokensVideoStudio-macOS-universal.dmg
+#   dist/PowerTokensVideoStudio-macOS-universal.app.zip
+#   dist/PowerTokensVideoStudio-macOS-arm64.dmg      (byte-identical copy)
+#   dist/PowerTokensVideoStudio-macOS-arm64.app.zip  (byte-identical copy)
 #   dist/GATEKEEPER.txt
+#   dist/SHA256SUMS.txt, dist/SHA256SUMS-compat.txt
+#   dist/universal2-check.txt  (lipo result for every Mach-O in the bundle)
+#
+# The arm64-named copies keep old download links and the in-app updater of
+# 1.18-1.22 (update_check.MAC_ASSET) working. They contain the universal app.
+#
+# Needs a universal2 Python 3.12 (the python.org macOS installer). The
+# setup-python / Homebrew Pythons are single-architecture and are refused.
+# Builds on an Apple silicon Mac. pillow and imageio-ffmpeg have no universal2
+# wheels, so tools/macos_universal2.py fuse-deps merges the x86_64 wheel's
+# binaries into the installed arm64 ones with lipo before PyInstaller runs.
 #
 # There is no Apple Developer account. This script does not codesign with a
 # Developer ID and does not notarize. PyInstaller may apply an ad-hoc signature
 # so the kernel can execute an arm64 binary; Gatekeeper still treats a
 # downloaded copy as untrusted. See dist/GATEKEEPER.txt.
+#
+#   PYTHON_UNIVERSAL2=/Library/Frameworks/Python.framework/Versions/3.12/bin/python3.12
+#   (default) is used to create .build-venv for local builds.
 #
 # This script cannot produce a Mac binary on Linux or Windows. Do not invent one.
 #
@@ -39,15 +55,15 @@ if [[ "$(uname -s)" != "Darwin" ]]; then
   exit 1
 fi
 if [[ "$(uname -m)" != "arm64" ]]; then
-  echo "This script builds Apple Silicon (arm64) only. Current architecture: $(uname -m)." >&2
-  echo "A universal2 or Intel build is intentionally not produced here." >&2
+  echo "Build the universal2 app on an Apple silicon Mac. Current architecture: $(uname -m)." >&2
+  echo "Intel Macs run the same universal2 package; they do not build it." >&2
   exit 1
 fi
 
 export PYTHONUTF8=1
 
 if [[ "$USE_VENV" -eq 1 ]]; then
-  python3 -m venv .build-venv
+  "${PYTHON_UNIVERSAL2:-/Library/Frameworks/Python.framework/Versions/3.12/bin/python3.12}" -m venv .build-venv
   # shellcheck disable=SC1091
   source .build-venv/bin/activate
   PYTHON="python"
@@ -58,7 +74,10 @@ else
   PYTHON="python3"
 fi
 
+"$PYTHON" tools/macos_universal2.py check-python
 "$PYTHON" -m pip install "pyinstaller>=6,<7" -r requirements.txt
+# Idempotent: already-fat files are left alone.
+"$PYTHON" tools/macos_universal2.py fuse-deps
 
 if [[ "$SKIP_TESTS" -eq 0 ]]; then
   VS_ANALYTICS_DISABLE=1 "$PYTHON" -m unittest discover -s tests -v
@@ -90,7 +109,8 @@ fi
   --name PowerTokensVideoStudio \
   --icon "$ICON" \
   --osx-bundle-identifier ai.powertokens.videostudio \
-  --target-arch arm64 \
+  --target-arch universal2 \
+  --runtime-hook tools/pyi_rth_imageio_ffmpeg_universal.py \
   --add-data "assets:assets" \
   --add-data "*.xlsx:." \
   $PT_ANALYTICS_FLAGS \
@@ -127,10 +147,14 @@ plist_set NSHighResolutionCapable bool true
 
 ARCHS="$(lipo -archs "$BIN")"
 echo "Architectures: $ARCHS"
-if ! printf '%s\n' "$ARCHS" | grep -qw arm64; then
-  echo "Expected an arm64 executable, got: $ARCHS" >&2
-  exit 1
-fi
+for arch in arm64 x86_64; do
+  if ! printf '%s\n' "$ARCHS" | grep -qw "$arch"; then
+    echo "Expected a universal2 (arm64 + x86_64) executable, got: $ARCHS" >&2
+    exit 1
+  fi
+done
+# Every Mach-O file (Python, Tk, Pillow dylibs, ffmpeg) must carry both slices.
+"$PYTHON" tools/macos_universal2.py check-app "$APP" --out dist/universal2-check.txt
 
 if ! find "$APP" -name 'logo.png' | grep -q .; then
   echo "logo.png is missing from the app bundle" >&2
@@ -158,7 +182,7 @@ fi
 "$PYTHON" tools/check_analytics_bundle.py "$BIN"
 
 # Ad-hoc signing (Signature=adhoc, no Authority=) is PyInstaller's arm64
-# requirement. A Developer ID or Apple Development identity must not appear.
+# requirement (the Intel slice runs without it). A Developer ID or Apple Development identity must not appear.
 SIGN_INFO="$(codesign -dv --verbose=4 "$APP" 2>&1 || true)"
 printf '%s\n' "$SIGN_INFO"
 if printf '%s\n' "$SIGN_INFO" | grep -E 'Authority=|Developer ID Application|Apple Development:' >/dev/null; then
@@ -167,9 +191,9 @@ if printf '%s\n' "$SIGN_INFO" | grep -E 'Authority=|Developer ID Application|App
 fi
 
 cat > dist/GATEKEEPER.txt << 'EOF'
-PowerTokens Video Studio for macOS (Apple Silicon) is an unsigned Beta.
+PowerTokens Video Studio for macOS (Apple silicon and Intel) is an unsigned Beta.
 There is no Apple Developer ID signature and the app is not notarized.
-PyInstaller may attach an ad-hoc signature so Apple Silicon can launch the
+PyInstaller may attach an ad-hoc signature so Apple silicon can launch the
 binary. That is not a distribution signature. Gatekeeper still blocks a
 downloaded copy until you allow it.
 
@@ -182,7 +206,7 @@ Do one of the following the first time you open the app:
 The packaged app does not need Python. Windows users should keep using
 PowerTokensVideoStudio.exe.
 
-本 macOS 版本是未签名的 Beta，没有 Apple 开发者证书，也未经过公证。
+本 macOS 版本（Apple 芯片和 Intel 芯片通用）是未签名的 Beta，没有 Apple 开发者证书，也未经过公证。
 首次打开时，请在 Finder 中右键该 App 并选择「打开」，
 或到「系统设置 → 隐私与安全性」点击「仍要打开」。
 EOF
@@ -194,7 +218,7 @@ cp -R "$APP" "$DMG_ROOT/"
 ln -s /Applications "$DMG_ROOT/Applications"
 cp dist/GATEKEEPER.txt "$DMG_ROOT/README.txt"
 
-DMG="dist/PowerTokensVideoStudio-macOS-arm64.dmg"
+DMG="dist/PowerTokensVideoStudio-macOS-universal.dmg"
 rm -f "$DMG"
 hdiutil create -volname "PowerTokens Video Studio" -srcfolder "$DMG_ROOT" -ov -format UDZO "$DMG"
 
@@ -203,14 +227,21 @@ rm -rf "$ZIP_ROOT"
 mkdir -p "$ZIP_ROOT"
 cp -R "$APP" "$ZIP_ROOT/"
 cp dist/GATEKEEPER.txt "$ZIP_ROOT/README.txt"
-ZIP="dist/PowerTokensVideoStudio-macOS-arm64.app.zip"
+ZIP="dist/PowerTokensVideoStudio-macOS-universal.app.zip"
 rm -f "$ZIP"
 ditto -c -k "$ZIP_ROOT" "$ZIP"
 
 shasum -a 256 "$DMG" "$ZIP" | tee dist/SHA256SUMS.txt
 
+# Old names for existing links and the 1.18-1.22 in-app updater.
+COMPAT_DMG="dist/PowerTokensVideoStudio-macOS-arm64.dmg"
+COMPAT_ZIP="dist/PowerTokensVideoStudio-macOS-arm64.app.zip"
+cp -f "$DMG" "$COMPAT_DMG"
+cp -f "$ZIP" "$COMPAT_ZIP"
+shasum -a 256 "$COMPAT_DMG" "$COMPAT_ZIP" | tee dist/SHA256SUMS-compat.txt
+
 echo
-echo "Done (unsigned Apple Silicon build):"
+echo "Done (unsigned universal2 build: Apple silicon + Intel):"
 echo "  $APP"
 echo "  $DMG"
 echo "  $ZIP"

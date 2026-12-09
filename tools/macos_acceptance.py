@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Mac acceptance runner for the unsigned Apple Silicon desktop app.
+"""Mac acceptance runner for the unsigned universal2 desktop app.
 
-Runs on our macOS CI (or an Apple Silicon Mac). It does not use the user's
+Runs on our macOS CI, natively on Apple silicon (macos-15) and on Intel
+(macos-15-intel), or on a Mac of either kind. It does not use the user's
 computer, does not call the live paid PowerTokens API, and does not perform
 a real PowerTokens OAuth login. Generation and OAuth checks are clearly
 labeled simulations against local fixtures.
@@ -145,11 +146,16 @@ def find_bundled_ffmpeg(app: Path) -> Optional[Path]:
 def phase_environment(out: Path) -> str:
     if sys.platform != 'darwin':
         raise RuntimeError('acceptance must run on macOS, not %s' % sys.platform)
-    if platform.machine() != 'arm64':
-        raise RuntimeError('acceptance is for Apple Silicon; got %s' % platform.machine())
+    if platform.machine() not in ('arm64', 'x86_64'):
+        raise RuntimeError('unsupported Mac architecture %s' % platform.machine())
+    translated = subprocess.run(['sysctl', '-in', 'sysctl.proc_translated'],
+                                capture_output=True, text=True).stdout.strip()
+    if translated == '1':
+        raise RuntimeError('running under Rosetta; run acceptance natively')
     info = {
         'system': platform.platform(),
         'machine': platform.machine(),
+        'rosetta': translated == '1',
         'python': sys.version.split()[0],
         'cwd': str(Path.cwd()),
     }
@@ -756,7 +762,7 @@ def write_report(out: Path) -> bool:
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--app', default='dist/PowerTokensVideoStudio.app')
-    parser.add_argument('--dmg', default='dist/PowerTokensVideoStudio-macOS-arm64.dmg')
+    parser.add_argument('--dmg', default='dist/PowerTokensVideoStudio-macOS-universal.dmg')
     parser.add_argument('--out', default='dist/acceptance')
     args = parser.parse_args()
     out = Path(args.out)
