@@ -2,7 +2,7 @@
 
 **English** | [简体中文](README.zh-CN.md)
 
-Free open-source Video Studio **1.22** ([Windows desktop](../../releases/latest), an unsigned Apple Silicon Mac Beta app, and a [web companion](https://powertokens.github.io/video-studio-web/)) for **Wan · Seedance · Kling · and more** — chat, AI planning, Excel/CSV batch, compare, storyboard, Seedance 2.0 Mini default, in-app top-up and re-login on errors, safe resume.
+Free open-source Video Studio **1.23** ([Windows desktop](../../releases/latest), an unsigned Mac Beta app for Apple silicon and Intel, and a [web companion](https://powertokens.github.io/video-studio-web/)) for **Wan · Seedance · Kling · and more** — chat, AI planning, Excel/CSV batch, compare, storyboard, Seedance 2.0 Mini default, in-app top-up and re-login on errors, safe resume.
 
 ![Demo: a clip generated with Wan 3.0](docs/images/demo.gif)
 
@@ -151,7 +151,7 @@ Stabilized handheld, natural motion blur, shallow DOF. Clear English dialogue li
 
 1. Download the desktop app from the [Releases](../../releases/latest) page, or from the [download page](https://powertokens.github.io/video-studio-web/download.html):
    - **Windows:** `PowerTokensVideoStudio.exe`. The EXE is not code-signed, so Windows SmartScreen may show "Windows protected your PC". Click **More info → Run anyway**.
-   - **macOS (Apple Silicon, unsigned Beta):** `PowerTokensVideoStudio-macOS-arm64.dmg`. Intel Macs are not supported. Open the disk image and drag `PowerTokensVideoStudio.app` into Applications. This build is not signed or notarized, and the window title includes **Beta**. The first time you open it, right-click the app and choose **Open**, or go to **System Settings → Privacy & Security** and click **Open Anyway**.
+   - **macOS (Apple silicon and Intel, unsigned Beta):** `PowerTokensVideoStudio-macOS-arm64.dmg`. Open the disk image and drag `PowerTokensVideoStudio.app` into Applications. This build is not signed or notarized, and the window title includes **Beta**. The first time you open it, right-click the app and choose **Open**, or go to **System Settings → Privacy & Security** and click **Open Anyway**.
 2. Click **Sign in with PowerTokens** (header). Your default API key and credits fill in automatically. Paste keys only under **API Key → Advanced** if you need to.
 3. Write a prompt on **Generate video**, chat on **Chat**, or import a spreadsheet on **Batch import**.
 
@@ -315,7 +315,7 @@ Yes. On the [API Keys](https://powertokens.ai/api-keys?utm_source=github&utm_med
 
 ### What is PowerTokens Video Studio?
 
-PowerTokens Video Studio **1.22** is a free, open-source (MIT) desktop app for Windows and for Apple Silicon Mac (unsigned Beta), with a [web companion](https://powertokens.github.io/video-studio-web/), for generating many AI videos at once through the PowerTokens API. It supports Seedance 2.0 Mini (**−60%**, default), Wan 3.0, Wan 3.0 Prime, Seedance 2.0 / Fast (**−50%**), Seedance 2.5, kling v3, and more, with chat, AI planning on the Generate tab, batch import from Excel / CSV, compare, storyboard, in-app credit top-up, an in-app update check, resume by Task ID and protection against double charges.
+PowerTokens Video Studio **1.23** is a free, open-source (MIT) desktop app for Windows and for Mac (Apple silicon and Intel, unsigned Beta), with a [web companion](https://powertokens.github.io/video-studio-web/), for generating many AI videos at once through the PowerTokens API. It supports Seedance 2.0 Mini (**−60%**, default), Wan 3.0, Wan 3.0 Prime, Seedance 2.0 / Fast (**−50%**), Seedance 2.5, kling v3, and more, with chat, AI planning on the Generate tab, batch import from Excel / CSV, compare, storyboard, in-app credit top-up, an in-app update check, resume by Task ID and protection against double charges.
 ### Can I batch-generate videos from a spreadsheet?
 
 Yes. On the **Batch import** tab, load an Excel or CSV file with one row per clip; only the `Prompt` column is required (legacy `Wan 3.0 Prompt` still works), and English or Chinese headers both work. An optional `Model` column picks the model per row (blank = Wan 3.0). Rows run with 1–8 concurrent generations, and you can export the results to CSV.
@@ -334,7 +334,7 @@ Yes. `mcp_server.py` is an MCP server, also [listed on Glama](https://glama.ai/m
 
 ### Does it run on macOS or Linux?
 
-Yes on Windows, and on macOS for Apple Silicon. The Mac package is an unsigned Beta `.app` inside a `.dmg` (a `.zip` of the same app is also produced). It is not notarized, and the window title includes **Beta**. Gatekeeper will block the first open of a downloaded copy until you right-click the app and choose **Open**, or use **System Settings → Privacy & Security → Open Anyway**. The packaged app does not need Python. There is no Linux desktop package. A [web companion](https://powertokens.github.io/video-studio-web/) runs in the browser. The MCP server also runs on macOS and Linux with Python 3.11+, or in Docker on any system.
+Yes on Windows, and on macOS for both Apple silicon and Intel Macs. The Mac package is an unsigned Beta `.app` inside a `.dmg` (a `.zip` of the same app is also produced). It is not notarized, and the window title includes **Beta**. Gatekeeper will block the first open of a downloaded copy until you right-click the app and choose **Open**, or use **System Settings → Privacy & Security → Open Anyway**. The packaged app does not need Python. There is no Linux desktop package. A [web companion](https://powertokens.github.io/video-studio-web/) runs in the browser. The MCP server also runs on macOS and Linux with Python 3.11+, or in Docker on any system.
 
 ### How do I get a PowerTokens API key, and how are models billed?
 
