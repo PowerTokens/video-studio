@@ -2,7 +2,7 @@
 
 [English](README.md) | **简体中文**
 
-免费开源 Video Studio **1.22**（[Windows 桌面端](../../releases/latest)、未签名的 Apple Silicon Mac Beta 应用，以及[网页版](https://powertokens.github.io/video-studio-web/)），支持 **Wan · Seedance · Kling 等** — 对话出片、AI 构思、Excel/CSV 批量、模型对比、分镜、应用内充值、安全恢复。
+免费开源 Video Studio **1.23**（[Windows 桌面端](../../releases/latest)、未签名、Apple 芯片和 Intel 芯片通用的 Mac Beta 应用，以及[网页版](https://powertokens.github.io/video-studio-web/)），支持 **Wan · Seedance · Kling 等** — 对话出片、AI 构思、Excel/CSV 批量、模型对比、分镜、应用内充值、安全恢复。
 
 ![演示：Wan 3.0 生成的片段](docs/images/demo.gif)
 
@@ -149,7 +149,7 @@ Stabilized handheld, natural motion blur, shallow DOF. Clear English dialogue li
 
 1. 从 [Releases](../../releases/latest) 页面或[下载页](https://powertokens.github.io/video-studio-web/download.html)下载桌面应用：
    - **Windows：** `PowerTokensVideoStudio.exe`。EXE 没有代码签名，Windows SmartScreen 可能提示“Windows 已保护你的电脑”，点击「更多信息」→「仍要运行」。
-   - **macOS（Apple Silicon，未签名 Beta）：** `PowerTokensVideoStudio-macOS-arm64.dmg`。不支持 Intel Mac。打开磁盘映像，把 `PowerTokensVideoStudio.app` 拖到「应用程序」。此安装包未签名、也未公证，窗口标题带有 **Beta**。第一次打开时，请右键该 App 并选择「打开」，或到「系统设置 → 隐私与安全性」点击「仍要打开」。
+   - **macOS（Apple 芯片和 Intel 芯片通用，未签名 Beta）：** `PowerTokensVideoStudio-macOS-arm64.dmg`。打开磁盘映像，把 `PowerTokensVideoStudio.app` 拖到「应用程序」。此安装包未签名、也未公证，窗口标题带有 **Beta**。第一次打开时，请右键该 App 并选择「打开」，或到「系统设置 → 隐私与安全性」点击「仍要打开」。
 2. 点击顶栏「登录 PowerTokens」，默认 API Key 与积分会自动填入。需要手动粘贴时，到「API Key → 高级」。
 3. 在「生成视频」写提示词、在「对话」聊拍什么，或在「批量导入」导入表格。
 
@@ -302,7 +302,7 @@ Windows 上本机数据位于 `%LOCALAPPDATA%\PowerTokensWan`，macOS 上位于 
 
 ### PowerTokens Video Studio 是什么？
 
-PowerTokens Video Studio **1.22** 是一款免费开源（MIT）的桌面工具，支持 Windows，以及未签名的 Apple Silicon Mac，另有[网页版](https://powertokens.github.io/video-studio-web/)，通过 PowerTokens API 批量生成 AI 视频。支持 Seedance 2.0 Mini（**−60%**，默认）、Wan 3.0、Wan 3.0 Prime、Seedance 2.0 / Fast（**−50%**）、Seedance 2.5、kling v3 等，以及对话出片、生成页 AI 构思、Excel / CSV 批量导入、模型对比、分镜、应用内充值、应用内检查更新、按任务 ID 恢复，并避免重复扣费。
+PowerTokens Video Studio **1.23** 是一款免费开源（MIT）的桌面工具，支持 Windows，以及未签名的 Mac（Apple 芯片和 Intel 芯片通用），另有[网页版](https://powertokens.github.io/video-studio-web/)，通过 PowerTokens API 批量生成 AI 视频。支持 Seedance 2.0 Mini（**−60%**，默认）、Wan 3.0、Wan 3.0 Prime、Seedance 2.0 / Fast（**−50%**）、Seedance 2.5、kling v3 等，以及对话出片、生成页 AI 构思、Excel / CSV 批量导入、模型对比、分镜、应用内充值、应用内检查更新、按任务 ID 恢复，并避免重复扣费。
 ### 可以用 Excel 表格批量生成视频吗？
 
 可以。在「批量导入」页导入 Excel 或 CSV 文件，一行对应一条视频；只有 `提示词` / `Prompt` 列是必填的（旧表头 `Wan 3.0 Prompt` 仍可用），中英文表头均可识别。可选 `模型` / `Model` 列按行指定模型（留空 = Wan 3.0）。生成并发可设为 1–8，结果可导出为 CSV。
@@ -321,7 +321,7 @@ PowerTokens Video Studio **1.22** 是一款免费开源（MIT）的桌面工具�
 
 ### 支持 macOS 或 Linux 吗？
 
-Windows 可以，Apple Silicon 的 macOS 也可以。Mac 安装包是未签名的 `.app`，放在 `.dmg` 里（同时提供一份 `.zip`），没有经过公证。从网络下载后，Gatekeeper 会拦截第一次打开：请在 Finder 中右键该 App 并选择「打开」，或到「系统设置 → 隐私与安全性」点击「仍要打开」。安装包本身不需要安装 Python。没有 Linux 桌面安装包。浏览器里还有[网页版](https://powertokens.github.io/video-studio-web/)。MCP 服务可在 macOS、Linux 上用 Python 3.11+ 运行，也可在任意系统上通过 Docker 运行。
+Windows 可以，Apple 芯片和 Intel 芯片的 macOS 也可以。Mac 安装包是未签名的 `.app`，放在 `.dmg` 里（同时提供一份 `.zip`），没有经过公证。从网络下载后，Gatekeeper 会拦截第一次打开：请在 Finder 中右键该 App 并选择「打开」，或到「系统设置 → 隐私与安全性」点击「仍要打开」。安装包本身不需要安装 Python。没有 Linux 桌面安装包。浏览器里还有[网页版](https://powertokens.github.io/video-studio-web/)。MCP 服务可在 macOS、Linux 上用 Python 3.11+ 运行，也可在任意系统上通过 Docker 运行。
 
 ### 如何获取 PowerTokens API Key？模型怎么计费？
 

@@ -4,6 +4,10 @@ All notable changes to PowerTokens Video Studio. Versions before 1.10 were relea
 
 ## Unreleased
 
+## [1.23](https://github.com/PowerTokens/video-studio/releases/tag/v1.23.0) - 2026-12-09
+
+- **The Mac app now runs on both Apple silicon and Intel Macs.**
+
 ## [1.22](https://github.com/PowerTokens/video-studio/releases/tag/v1.22.0) - 2026-12-03
 
 - **Seedance 2.0 Mini is the default model.** The model picker leads with Mini, matching the web app; Wan 3.0 stays available and older records still resume as Wan.
