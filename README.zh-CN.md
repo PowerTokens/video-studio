@@ -239,13 +239,15 @@ GitHub Actions 工作流 **Build Windows executable**（`.github/workflows/build
 
 ## 构建 Mac 应用
 
-在 Apple Silicon Mac 上运行 `./Build-Mac.sh`。脚本会创建构建环境、安装 PyInstaller、运行测试，并生成未签名的应用：
+在 Apple Silicon Mac 上运行 `./Build-Mac.sh`。脚本会创建构建环境、安装 PyInstaller、运行测试，并生成一个未签名的 universal2 应用，Apple 芯片和 Intel 芯片都能运行：
 
 - `dist/PowerTokensVideoStudio.app`
-- `dist/PowerTokensVideoStudio-macOS-arm64.dmg`
-- `dist/PowerTokensVideoStudio-macOS-arm64.app.zip`
+- `dist/PowerTokensVideoStudio-macOS-universal.dmg`
+- `dist/PowerTokensVideoStudio-macOS-universal.app.zip`
 
-脚本不能在 Linux 或 Windows 上打出 Mac 包，也不会生成 Intel 或 universal2 二进制。**没有 Apple Developer ID 签名，也没有公证。** 不要添加签名证书来假装已经签名。PyInstaller 可能会加上临时的 ad-hoc 签名，以便 Apple Silicon 能启动程序；从网络下载后，Gatekeeper 仍会拦截。
+同时会写出内容完全相同的 `dist/PowerTokensVideoStudio-macOS-arm64.dmg` 和 `dist/PowerTokensVideoStudio-macOS-arm64.app.zip`，旧的下载链接仍然可用。
+
+脚本不能在 Linux、Windows 或 Intel Mac 上构建。Intel Mac 运行的是同一份 universal2 安装包，只是不在 Intel Mac 上构建。**没有 Apple Developer ID 签名，也没有公证。** 不要添加签名证书来假装已经签名。PyInstaller 可能会加上临时的 ad-hoc 签名，以便 Apple Silicon 能启动程序；从网络下载后，Gatekeeper 仍会拦截。
 
 第一次打开下载的应用时，任选一种方式：
 

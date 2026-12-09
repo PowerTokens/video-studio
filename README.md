@@ -249,13 +249,15 @@ The GitHub Actions workflow **Build Windows executable** (`.github/workflows/bui
 
 ## Build the Mac app
 
-On an Apple Silicon Mac, run `./Build-Mac.sh`. It creates a build virtualenv, installs PyInstaller, runs the tests, and writes an unsigned app:
+On an Apple Silicon Mac, run `./Build-Mac.sh`. It creates a build virtualenv, installs PyInstaller, runs the tests, and writes one unsigned universal2 app that runs on Apple silicon and Intel:
 
 - `dist/PowerTokensVideoStudio.app`
-- `dist/PowerTokensVideoStudio-macOS-arm64.dmg`
-- `dist/PowerTokensVideoStudio-macOS-arm64.app.zip`
+- `dist/PowerTokensVideoStudio-macOS-universal.dmg`
+- `dist/PowerTokensVideoStudio-macOS-universal.app.zip`
 
-The script does not run on Linux or Windows, and it does not produce an Intel or universal2 binary. This build is an unsigned **Beta**. There is **no Apple Developer ID signature and no notarization**. Do not add signing certificates to make this build look signed. PyInstaller may attach an ad-hoc signature so Apple Silicon can launch the binary; Gatekeeper still blocks a copy downloaded from the internet.
+Byte-identical copies are also written as `dist/PowerTokensVideoStudio-macOS-arm64.dmg` and `dist/PowerTokensVideoStudio-macOS-arm64.app.zip`, so older download links keep working.
+
+The script does not run on Linux, Windows, or an Intel Mac. Intel Macs run the same universal2 package; they do not build it. This build is an unsigned **Beta**. There is **no Apple Developer ID signature and no notarization**. Do not add signing certificates to make this build look signed. PyInstaller may attach an ad-hoc signature so Apple Silicon can launch the binary; Gatekeeper still blocks a copy downloaded from the internet.
 
 The first time you open the downloaded app, use one of these:
 
