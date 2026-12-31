@@ -2,7 +2,7 @@
 
 **English** | [简体中文](README.zh-CN.md)
 
-Free open-source Video Studio **1.23** ([Windows desktop](../../releases/latest), an unsigned Mac Beta app for Apple silicon and Intel, and a [web companion](https://powertokens.github.io/video-studio-web/)) for **Wan · Seedance · Kling · and more** — chat, AI planning, Excel/CSV batch, compare, storyboard, Seedance 2.0 Mini default, in-app top-up and re-login on errors, safe resume.
+Free open-source Video Studio **1.23** ([Windows desktop](../../releases/latest), an unsigned Mac Beta app for Apple silicon and Intel, and a [web companion](https://powertokens.github.io/video-studio-web/)) for **Wan · Seedance · Kling · and more** — chat, AI planning, Excel/CSV batch, compare, storyboard, Seedance 2.0 Mini, in-app top-up and re-login on errors, safe resume.
 
 ![Demo: a clip generated with Wan 3.0](docs/images/demo.gif)
 
@@ -18,8 +18,11 @@ If you use Video Studio, please star this repository and follow [@PowerTokens](h
 | Wan 3.0 Prime | `wan3.0-video-prime` | — | [model page](https://powertokens.ai/models/wan3.0-video-prime?utm_source=github&utm_medium=oss&utm_campaign=video-studio) · [API](https://docs.powertokens.ai/en/zmodelVideo/ali/wan3.0-video-generation?utm_source=github&utm_medium=oss&utm_campaign=video-studio) |
 | Seedance 2.0 | `dreamina-seedance-2-0-260128` | list ≈$0.069–$0.778/s by resolution | [model page](https://powertokens.ai/models/dreamina-seedance-2-0-260128?utm_source=github&utm_medium=oss&utm_campaign=video-studio) · [API](https://docs.powertokens.ai/en/zmodelVideo/byteplus/dreamina-seedance-2-0-text-to-video?utm_source=github&utm_medium=oss&utm_campaign=video-studio) |
 | Seedance 2.0 Fast | `dreamina-seedance-2-0-fast-260128` | **限时 −50%** · ~~$0.121~~ → **$0.061**/s · ~~$5.6~~ → **$2.8**/1M tokens | [model page](https://powertokens.ai/models/dreamina-seedance-2-0-fast-260128?utm_source=github&utm_medium=oss&utm_campaign=video-studio) · [API](https://docs.powertokens.ai/en/zmodelVideo/byteplus/dreamina-seedance-2-0-fast-text-to-video?utm_source=github&utm_medium=oss&utm_campaign=video-studio) |
-| Seedance 2.0 Mini (default) | `dreamina-seedance-2-0-mini-260615` | **限时 −60%** · ~~$0.076~~ → **$0.031**/s · ~~$3.5~~ → **$1.4**/1M tokens | [model page](https://powertokens.ai/models/dreamina-seedance-2-0-mini-260615?utm_source=github&utm_medium=oss&utm_campaign=video-studio) · [API](https://docs.powertokens.ai/en/zmodelVideo/byteplus/dreamina-seedance-2-0-mini-text-to-video?utm_source=github&utm_medium=oss&utm_campaign=video-studio) |
+| Seedance 2.0 Mini | `dreamina-seedance-2-0-mini-260615` | **限时 −60%** · ~~$0.076~~ → **$0.031**/s · ~~$3.5~~ → **$1.4**/1M tokens | [model page](https://powertokens.ai/models/dreamina-seedance-2-0-mini-260615?utm_source=github&utm_medium=oss&utm_campaign=video-studio) · [API](https://docs.powertokens.ai/en/zmodelVideo/byteplus/dreamina-seedance-2-0-mini-text-to-video?utm_source=github&utm_medium=oss&utm_campaign=video-studio) |
 | Seedance 2.5 | `dreamina-seedance-2-5-260628` | — | [model page](https://powertokens.ai/models/dreamina-seedance-2-5-260628?utm_source=github&utm_medium=oss&utm_campaign=video-studio) · [API](https://docs.powertokens.ai/en/zmodelVideo/byteplus/dreamina-seedance-2-5-text-to-video?utm_source=github&utm_medium=oss&utm_campaign=video-studio) |
+| MiniMax H3 | `MiniMax-H3` | — | [model page](https://powertokens.ai/models/MiniMax-H3?utm_source=github&utm_medium=oss&utm_campaign=video-studio) · [API](https://docs.powertokens.ai/en/zmodelVideo/minimax/minimax-h3/text-to-video?utm_source=github&utm_medium=oss&utm_campaign=video-studio) |
+| Hailuo 2.3 | `MiniMax-Hailuo-2.3` | — | [model page](https://powertokens.ai/models/MiniMax-Hailuo-2.3?utm_source=github&utm_medium=oss&utm_campaign=video-studio) · [API](https://docs.powertokens.ai/en/zmodelVideo/minimax/minimax-hailuo-2.3-text-to-video?utm_source=github&utm_medium=oss&utm_campaign=video-studio) |
+| Vidu Q4 Preview | `viduq4-preview` | — | [model page](https://powertokens.ai/models/viduq4-preview?utm_source=github&utm_medium=oss&utm_campaign=video-studio) · [API](https://docs.powertokens.ai/en/zmodelVideo/vidu/viduq4-preview-image-to-video?utm_source=github&utm_medium=oss&utm_campaign=video-studio) |
 | kling v3 | `kling-v3` | — | [model page](https://powertokens.ai/models/kling-v3?utm_source=github&utm_medium=oss&utm_campaign=video-studio) · [API](https://docs.powertokens.ai/en/zmodelVideo/kling/kling-v3-text2video?utm_source=github&utm_medium=oss&utm_campaign=video-studio) |
 
 > **Promo (checked 2026-10-21):** Seedance 2.0 Fast is **−50%** and Seedance 2.0 Mini is **−60%** on the PowerTokens model pages (sale rate with struck-through list). Other catalog models above are not on that promo. Estimates in the app match these sale rates; billing still follows your PowerTokens invoice.
@@ -35,9 +38,9 @@ Pick a model in the desktop UI, pass `--model` on the CLI, set `model` on MCP to
 - **AI planning from Generate:** a “Can't write it? Let AI help me plan” control on the Generate tab opens Chat with the current prompt. Applying a plan fills the Generate form and highlights the fields that changed.
 - **From script** (Batch tab): paste a script/outline; the same four text models split it into clip prompts for the preview table (`glm-4.7-flash` free default).
 - **Compare models**: send one prompt to 2–3 models (Compare tab, CLI `compare`, or MCP `compare_videos`), see side-by-side status and open the best file. Outputs land in a `compare/` subfolder as `name_model-short.mp4`.
-- **Model picker**: choose Seedance 2.0 Mini (**−60%**, default; leads the picker), Wan 3.0, Wan 3.0 Prime, Seedance 2.0, Seedance 2.0 Fast (**−50%**), Seedance 2.5 or kling v3. Duration / resolution / ratio controls update to what that model allows.
+- **Model picker**: choose Seedance 2.0 Mini (**−60%**, leads the picker), Wan 3.0, Wan 3.0 Prime, Seedance 2.0, Seedance 2.0 Fast (**−50%**), Seedance 2.5, MiniMax H3, Hailuo 2.3, Vidu Q4 Preview or kling v3. Duration / resolution / ratio controls update to what that model allows.
 - **Single video**: prompt, duration, resolution and ratio (limits depend on the model), optional first/last frame and reference image / video / audio URLs, seed (where supported). Duration and ratio are detected from the prompt in English or Chinese. Native audio is on when the model supports it.
-- **Batch from Excel / CSV**: one row per clip, English or Chinese column headers, optional `Model` column (blank = Wan 3.0). Old templates with only a `Prompt` or legacy `Wan 3.0 Prompt` column keep working. Bounded concurrency (1–8 generations, 1–4 downloads), per-row status colors and CSV export of results.
+- **Batch from Excel / CSV**: one row per clip, English or Chinese column headers, optional `Model` column. Old templates with only a `Prompt` or legacy `Wan 3.0 Prompt` column keep working. Bounded concurrency (1–8 generations, 1–4 downloads), per-row status colors and CSV export of results.
 - **Shared character settings for episodic series**: one cast description is added in front of every episode prompt, so characters stay consistent across rows.
 - **Resume by Task ID**: every Task ID is saved before polling. Resuming only queries and downloads; it never resubmits.
 - **Resumable downloads**: `.part` files with HTTP Range, overlap and size checks.
@@ -166,7 +169,7 @@ python pt_wan.py compare --models wan3.0-video,dreamina-seedance-2-5-260628,klin
 python pt_wan.py storyboard --script outline.txt --out rows.xlsx --duration 8 --text-model glm-4.7-flash
 ```
 
-`--model` defaults to `wan3.0-video`. See `python pt_wan.py generate -h` for media options.
+Use `--model` to choose a model. See `python pt_wan.py generate -h` for media options.
 
 ## Sign in / Get an API key
 
@@ -195,7 +198,7 @@ Install the coding-agent skill with `npx skills add PowerTokens/video-studio`.
 | Tool | What it does |
 |---|---|
 | `check_key` | Shows how many API keys are configured (masked) and whether the server is ready. It does not contact the API. |
-| `estimate_cost` | Estimates the cost for `duration_s`, `resolution` and optional `model` (default `wan3.0-video`). |
+| `estimate_cost` | Estimates the cost for `duration_s`, `resolution` and optional `model`. |
 | `generate_video` | Submits a `prompt` with optional `duration_s`, `resolution`, `model` and `output` path, waits for the result (up to an hour) and downloads the MP4. |
 | `resume_video` | Checks and downloads an existing task by `task_id` to `output` with its original key (`key_index`, 1-based, default 1). Nothing new is submitted. |
 
@@ -317,10 +320,10 @@ Yes. On the [API Keys](https://powertokens.ai/api-keys?utm_source=github&utm_med
 
 ### What is PowerTokens Video Studio?
 
-PowerTokens Video Studio **1.23** is a free, open-source (MIT) desktop app for Windows and for Mac (Apple silicon and Intel, unsigned Beta), with a [web companion](https://powertokens.github.io/video-studio-web/), for generating many AI videos at once through the PowerTokens API. It supports Seedance 2.0 Mini (**−60%**, default), Wan 3.0, Wan 3.0 Prime, Seedance 2.0 / Fast (**−50%**), Seedance 2.5, kling v3, and more, with chat, AI planning on the Generate tab, batch import from Excel / CSV, compare, storyboard, in-app credit top-up, an in-app update check, resume by Task ID and protection against double charges.
+PowerTokens Video Studio **1.23** is a free, open-source (MIT) desktop app for Windows and for Mac (Apple silicon and Intel, unsigned Beta), with a [web companion](https://powertokens.github.io/video-studio-web/), for generating many AI videos at once through the PowerTokens API. It supports Seedance 2.0 Mini (**−60%**), Wan 3.0, Wan 3.0 Prime, Seedance 2.0 / Fast (**−50%**), Seedance 2.5, MiniMax H3, Hailuo 2.3, Vidu Q4 Preview, kling v3, and more, with chat, AI planning on the Generate tab, batch import from Excel / CSV, compare, storyboard, in-app credit top-up, an in-app update check, resume by Task ID and protection against double charges.
 ### Can I batch-generate videos from a spreadsheet?
 
-Yes. On the **Batch import** tab, load an Excel or CSV file with one row per clip; only the `Prompt` column is required (legacy `Wan 3.0 Prompt` still works), and English or Chinese headers both work. An optional `Model` column picks the model per row (blank = Wan 3.0). Rows run with 1–8 concurrent generations, and you can export the results to CSV.
+Yes. On the **Batch import** tab, load an Excel or CSV file with one row per clip; only the `Prompt` column is required (legacy `Wan 3.0 Prompt` still works), and English or Chinese headers both work. An optional `Model` column picks the model per row. Rows run with 1–8 concurrent generations, and you can export the results to CSV.
 
 ### How do I keep characters consistent across episodes of an AI short drama?
 

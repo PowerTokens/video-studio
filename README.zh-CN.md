@@ -14,12 +14,15 @@ PowerTokens Video Studio 通过 [PowerTokens](https://powertokens.ai/zh-Hans?utm
 
 | 显示名 | 模型 ID | 限时折扣 / 公示价（无视频输入） | 文档 / 价格 |
 |---|---|---|---|
-| Wan 3.0（默认） | `wan3.0-video` | — | [模型页](https://powertokens.ai/zh-Hans/models/wan3.0-video?utm_source=github&utm_medium=oss&utm_campaign=video-studio) · [API](https://docs.powertokens.ai/zh-Hans/zmodelVideo/ali/wan3.0-video-generation?utm_source=github&utm_medium=oss&utm_campaign=video-studio) |
+| Wan 3.0 | `wan3.0-video` | — | [模型页](https://powertokens.ai/zh-Hans/models/wan3.0-video?utm_source=github&utm_medium=oss&utm_campaign=video-studio) · [API](https://docs.powertokens.ai/zh-Hans/zmodelVideo/ali/wan3.0-video-generation?utm_source=github&utm_medium=oss&utm_campaign=video-studio) |
 | Wan 3.0 Prime | `wan3.0-video-prime` | — | [模型页](https://powertokens.ai/zh-Hans/models/wan3.0-video-prime?utm_source=github&utm_medium=oss&utm_campaign=video-studio) · [API](https://docs.powertokens.ai/zh-Hans/zmodelVideo/ali/wan3.0-video-generation?utm_source=github&utm_medium=oss&utm_campaign=video-studio) |
 | Seedance 2.0 | `dreamina-seedance-2-0-260128` | 按分辨率约 $0.069–$0.778/s | [模型页](https://powertokens.ai/zh-Hans/models/dreamina-seedance-2-0-260128?utm_source=github&utm_medium=oss&utm_campaign=video-studio) · [API](https://docs.powertokens.ai/zh-Hans/zmodelVideo/byteplus/dreamina-seedance-2-0-text-to-video?utm_source=github&utm_medium=oss&utm_campaign=video-studio) |
 | Seedance 2.0 Fast | `dreamina-seedance-2-0-fast-260128` | **限时 −50%** · ~~$0.121~~ → **$0.061**/s · ~~$5.6~~ → **$2.8**/百万 tokens | [模型页](https://powertokens.ai/zh-Hans/models/dreamina-seedance-2-0-fast-260128?utm_source=github&utm_medium=oss&utm_campaign=video-studio) · [API](https://docs.powertokens.ai/zh-Hans/zmodelVideo/byteplus/dreamina-seedance-2-0-fast-text-to-video?utm_source=github&utm_medium=oss&utm_campaign=video-studio) |
 | Seedance 2.0 Mini | `dreamina-seedance-2-0-mini-260615` | **限时 −60%** · ~~$0.076~~ → **$0.031**/s · ~~$3.5~~ → **$1.4**/百万 tokens | [模型页](https://powertokens.ai/zh-Hans/models/dreamina-seedance-2-0-mini-260615?utm_source=github&utm_medium=oss&utm_campaign=video-studio) · [API](https://docs.powertokens.ai/zh-Hans/zmodelVideo/byteplus/dreamina-seedance-2-0-mini-text-to-video?utm_source=github&utm_medium=oss&utm_campaign=video-studio) |
 | Seedance 2.5 | `dreamina-seedance-2-5-260628` | — | [模型页](https://powertokens.ai/zh-Hans/models/dreamina-seedance-2-5-260628?utm_source=github&utm_medium=oss&utm_campaign=video-studio) · [API](https://docs.powertokens.ai/zh-Hans/zmodelVideo/byteplus/dreamina-seedance-2-5-text-to-video?utm_source=github&utm_medium=oss&utm_campaign=video-studio) |
+| MiniMax H3 | `MiniMax-H3` | — | [模型页](https://powertokens.ai/zh-Hans/models/MiniMax-H3?utm_source=github&utm_medium=oss&utm_campaign=video-studio) · [API](https://docs.powertokens.ai/zh-Hans/zmodelVideo/minimax/minimax-h3/text-to-video?utm_source=github&utm_medium=oss&utm_campaign=video-studio) |
+| Hailuo 2.3 | `MiniMax-Hailuo-2.3` | — | [模型页](https://powertokens.ai/zh-Hans/models/MiniMax-Hailuo-2.3?utm_source=github&utm_medium=oss&utm_campaign=video-studio) · [API](https://docs.powertokens.ai/zh-Hans/zmodelVideo/minimax/minimax-hailuo-2.3-text-to-video?utm_source=github&utm_medium=oss&utm_campaign=video-studio) |
+| Vidu Q4 Preview | `viduq4-preview` | — | [模型页](https://powertokens.ai/zh-Hans/models/viduq4-preview?utm_source=github&utm_medium=oss&utm_campaign=video-studio) · [API](https://docs.powertokens.ai/zh-Hans/zmodelVideo/vidu/viduq4-preview-image-to-video?utm_source=github&utm_medium=oss&utm_campaign=video-studio) |
 | kling v3 | `kling-v3` | — | [模型页](https://powertokens.ai/zh-Hans/models/kling-v3?utm_source=github&utm_medium=oss&utm_campaign=video-studio) · [API](https://docs.powertokens.ai/zh-Hans/zmodelVideo/kling/kling-v3-text2video?utm_source=github&utm_medium=oss&utm_campaign=video-studio) |
 
 > **限时折扣（核对日期 2026-10-21）：** Seedance 2.0 Fast **−50%**、Seedance 2.0 Mini **−60%**（模型页划线原价 + 现价）。上表其余模型当前无该促销。应用内估算按现价；实际扣费以 PowerTokens 账单为准。
@@ -35,9 +38,9 @@ PowerTokens Video Studio 通过 [PowerTokens](https://powertokens.ai/zh-Hans?utm
 - **生成页 AI 构思：** 在「生成视频」页点击「不会写？让 AI 帮我构思」，会带着当前提示词打开对话。应用方案后会填回生成表，并高亮有改动的字段。
 - **从剧本生成**（仅批量导入页）：粘贴剧本或提纲，用同一套四个文本模型拆成多条提示词，载入预览表后再生成（免费默认 `glm-4.7-flash`）。
 - **模型对比**：同一提示词发给 2–3 个模型（「模型对比」页、CLI `compare`、或 MCP `compare_videos`），并排查看状态并打开最好的文件。输出保存在 `compare/` 子目录，文件名为 `名称_模型简称.mp4`。
-- **模型选择**：Wan 3.0（默认）、Wan 3.0 Prime、Seedance 2.0、Seedance 2.0 Fast（**−50%**）、Seedance 2.0 Mini（**−60%**）、Seedance 2.5、kling v3。时长 / 分辨率 / 比例控件会随模型切换。
+- **模型选择**：Wan 3.0、Wan 3.0 Prime、Seedance 2.0、Seedance 2.0 Fast（**−50%**）、Seedance 2.0 Mini（**−60%**）、Seedance 2.5、MiniMax H3、Hailuo 2.3、Vidu Q4 Preview、kling v3。时长 / 分辨率 / 比例控件会随模型切换。
 - **单条生成**：提示词、时长、分辨率与比例（限制随模型变化），可选首帧、尾帧及参考图片 / 视频 / 音频链接和随机种子（视模型支持）；可从中英文提示词识别时长与比例；支持音频的模型默认开启原生音频。
-- **Excel / CSV 批量生成**：一行一条，支持中英文表头，可选 `模型` / `Model` 列（留空 = Wan 3.0）。旧模板仅有 `Prompt` 或旧表头 `Wan 3.0 Prompt` 仍可用。限定并发（生成 1–8、下载 1–4），按状态显示行颜色，可导出结果 CSV。
+- **Excel / CSV 批量生成**：一行一条，支持中英文表头，可选 `模型` / `Model` 列。旧模板仅有 `Prompt` 或旧表头 `Wan 3.0 Prompt` 仍可用。限定并发（生成 1–8、下载 1–4），按状态显示行颜色，可导出结果 CSV。
 - **连续剧集的全剧人物设定**：一段人物设定自动加在每集 Prompt 前，保持人物一致。
 - **按任务 ID 恢复**：轮询前先保存任务 ID；恢复只查询和下载，不会重新提交。
 - **断点续传下载**：`.part` 临时文件，HTTP Range，并校验交界内容和文件大小。
@@ -164,7 +167,7 @@ python pt_wan.py compare --models wan3.0-video,dreamina-seedance-2-5-260628,klin
 python pt_wan.py storyboard --script outline.txt --out rows.xlsx --duration 8 --text-model glm-4.7-flash
 ```
 
-`--model` 默认为 `wan3.0-video`。更多媒体参数见 `python pt_wan.py generate -h`。
+可用 `--model` 指定模型。更多媒体参数见 `python pt_wan.py generate -h`。
 
 ## 登录 / 获取 API Key
 
@@ -185,7 +188,7 @@ python pt_wan.py storyboard --script outline.txt --out rows.xlsx --duration 8 --
 | 工具 | 作用 |
 |---|---|
 | `check_key` | 显示已配置的 API Key 数量（脱敏）以及服务是否就绪，不会访问接口。 |
-| `estimate_cost` | 按 `duration_s`、`resolution` 和可选 `model`（默认 `wan3.0-video`）估算费用。 |
+| `estimate_cost` | 按 `duration_s`、`resolution` 和可选 `model` 估算费用。 |
 | `generate_video` | 提交 `prompt`，可选 `duration_s`、`resolution`、`model` 和 `output` 保存路径；等待结果（最长约 1 小时）并下载 MP4。 |
 | `resume_video` | 按 `task_id` 用原 Key（`key_index`，从 1 开始，默认 1）查询并下载已有任务到 `output`，不提交新生成。 |
 
@@ -304,10 +307,10 @@ Windows 上本机数据位于 `%LOCALAPPDATA%\PowerTokensWan`，macOS 上位于 
 
 ### PowerTokens Video Studio 是什么？
 
-PowerTokens Video Studio **1.23** 是一款免费开源（MIT）的桌面工具，支持 Windows，以及未签名的 Mac（Apple 芯片和 Intel 芯片通用），另有[网页版](https://powertokens.github.io/video-studio-web/)，通过 PowerTokens API 批量生成 AI 视频。支持 Seedance 2.0 Mini（**−60%**，默认）、Wan 3.0、Wan 3.0 Prime、Seedance 2.0 / Fast（**−50%**）、Seedance 2.5、kling v3 等，以及对话出片、生成页 AI 构思、Excel / CSV 批量导入、模型对比、分镜、应用内充值、应用内检查更新、按任务 ID 恢复，并避免重复扣费。
+PowerTokens Video Studio **1.23** 是一款免费开源（MIT）的桌面工具，支持 Windows，以及未签名的 Mac（Apple 芯片和 Intel 芯片通用），另有[网页版](https://powertokens.github.io/video-studio-web/)，通过 PowerTokens API 批量生成 AI 视频。支持 Seedance 2.0 Mini（**−60%**）、Wan 3.0、Wan 3.0 Prime、Seedance 2.0 / Fast（**−50%**）、Seedance 2.5、MiniMax H3、Hailuo 2.3、Vidu Q4 Preview、kling v3 等，以及对话出片、生成页 AI 构思、Excel / CSV 批量导入、模型对比、分镜、应用内充值、应用内检查更新、按任务 ID 恢复，并避免重复扣费。
 ### 可以用 Excel 表格批量生成视频吗？
 
-可以。在「批量导入」页导入 Excel 或 CSV 文件，一行对应一条视频；只有 `提示词` / `Prompt` 列是必填的（旧表头 `Wan 3.0 Prompt` 仍可用），中英文表头均可识别。可选 `模型` / `Model` 列按行指定模型（留空 = Wan 3.0）。生成并发可设为 1–8，结果可导出为 CSV。
+可以。在「批量导入」页导入 Excel 或 CSV 文件，一行对应一条视频；只有 `提示词` / `Prompt` 列是必填的（旧表头 `Wan 3.0 Prompt` 仍可用），中英文表头均可识别。可选 `模型` / `Model` 列按行指定模型。生成并发可设为 1–8，结果可导出为 CSV。
 
 ### 做 AI 短剧时，如何让多集的人物保持一致？
 
