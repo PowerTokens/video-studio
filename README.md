@@ -172,7 +172,7 @@ python pt_wan.py storyboard --script outline.txt --out rows.xlsx --duration 8 --
 
 Most users click **Sign in with PowerTokens** in the app header (OAuth + PKCE). The default key and credits fill in automatically. After you sign in, the credits chip in the header opens in-app checkout (card or PayPal); credits refresh in the app when payment completes. Manual paste stays under **API Key → Advanced** ([PowerTokens API Keys](https://powertokens.ai/api-keys?utm_source=github&utm_medium=oss&utm_campaign=video-studio)).
 
-International cards and PayPal are supported; no Chinese phone number is required, and one key works across all models.
+International cards and PayPal are supported; no phone number is required, and one key works across all models.
 
 ## Run from source
 
