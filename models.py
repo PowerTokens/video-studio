@@ -172,6 +172,41 @@ def build_seedance_request(spec, prompt, duration, resolution, ratio, media=None
 
 def build_kling_request(spec, prompt, duration, resolution, ratio, media=None, seed=''):
     media = media or []
+    if spec.poll_kind == 'kling_v45':
+        first = next((m['url'] for m in media if m['type'] == 'first_frame'), None)
+        last = next((m['url'] for m in media if m['type'] == 'last_frame'), None)
+        refs = [m for m in media if m['type'] not in ('first_frame', 'last_frame')]
+        if refs:
+            raise ValueError('kling_refs')
+        if str(seed).strip():
+            raise ValueError('kling_seed')
+        text = prompt.strip()
+        settings = dict(
+            resolution=resolution,
+            aspect_ratio=ratio,
+            duration=int(duration),
+        )
+        if first or last:
+            if not first:
+                raise ValueError('kling_refs')
+            contents = [{'type': 'prompt', 'text': text}] if text else []
+            contents.append({'type': 'first_frame', 'url': str(first), 'id': 'first_frame'})
+            if last:
+                contents.append({'type': 'last_frame', 'url': str(last), 'id': 'last_frame'})
+            return dict(
+                model_name=spec.id,
+                contents=contents,
+                settings=settings,
+                _submit_path='/kling/image-to-video',
+                _poll_kind='kling_v45',
+            )
+        return dict(
+            model_name=spec.id,
+            prompt=text,
+            settings=settings,
+            _submit_path='/kling/text-to-video',
+            _poll_kind='kling_v45',
+        )
     mode = spec.kling_mode_map.get(resolution)
     if not mode:
         raise ValueError('resolution')
@@ -332,6 +367,40 @@ def build_vidu_request(spec, prompt, duration, resolution, ratio, media=None, se
 
 
 MODELS = {
+    'happywan': ModelSpec(
+        id='happywan',
+        display_name='HappyWan',
+        display_name_zh='HappyWan',
+        short_name='happywan',
+        description_en='Up to 45 seconds per generation. Text, image and reference to video with native audio.',
+        description_zh='单次最长 45 秒，支持文生、图生与参考生视频，带原生音频。',
+        family='wan',
+        durations=tuple(range(2, 46)),
+        resolutions=('480p', '720p', '1080p'),
+        ratios=('16:9', '9:16', '1:1', '4:3', '3:4', 'adaptive'),
+        list_price_usd_per_second={'480p': 0.05, '720p': 0.10, '1080p': 0.20},
+        docs_url='https://docs.powertokens.ai/en/zmodelVideo/ali/happywan-video-generation?' + UTM,
+        docs_url_zh='https://docs.powertokens.ai/zh-Hans/zmodelVideo/ali/happywan-video-generation?' + UTM,
+        model_page_url='https://powertokens.ai/models/happywan?' + UTM,
+        model_page_url_zh='https://powertokens.ai/zh-Hans/models/happywan?' + UTM,
+    ),
+    'happywan-prime': ModelSpec(
+        id='happywan-prime',
+        display_name='HappyWan-Prime',
+        display_name_zh='HappyWan-Prime',
+        short_name='happywan-prime',
+        description_en='Up to 45 seconds per generation. Text, image and reference to video with native audio.',
+        description_zh='单次最长 45 秒，支持文生、图生与参考生视频，带原生音频。',
+        family='wan',
+        durations=tuple(range(2, 46)),
+        resolutions=('480p', '720p', '1080p'),
+        ratios=('16:9', '9:16', '1:1', '4:3', '3:4', 'adaptive'),
+        list_price_usd_per_second={'480p': 0.068, '720p': 0.14, '1080p': 0.28},
+        docs_url='https://docs.powertokens.ai/en/zmodelVideo/ali/happywan-video-generation?' + UTM,
+        docs_url_zh='https://docs.powertokens.ai/zh-Hans/zmodelVideo/ali/happywan-video-generation?' + UTM,
+        model_page_url='https://powertokens.ai/models/happywan-prime?' + UTM,
+        model_page_url_zh='https://powertokens.ai/zh-Hans/models/happywan-prime?' + UTM,
+    ),
     'wan3.0-video': ModelSpec(
         id='wan3.0-video',
         display_name='Wan 3.0',
@@ -443,6 +512,66 @@ MODELS = {
         model_page_url='https://powertokens.ai/models/dreamina-seedance-2-5-260628?' + UTM,
         model_page_url_zh='https://powertokens.ai/zh-Hans/models/dreamina-seedance-2-5-260628?' + UTM,
     ),
+    'dreamina-seedance-2-6-261215': ModelSpec(
+        id='dreamina-seedance-2-6-261215',
+        display_name='Seedance 2.6',
+        display_name_zh='Seedance 2.6',
+        short_name='seedance-26',
+        description_en='Next-gen flagship Seedance model with improved fast-motion handling, visual aesthetics, and instruction following. 4–30 seconds at 720p, 1080p, or 4K with native audio.',
+        description_zh='新一代 Seedance 旗舰模型，高速运动、画面美感与指令遵循显著增强。支持 4–30 秒，720p、1080p 或 4K，带原生音频。',
+        family='seedance',
+        durations=tuple(range(4, 31)),
+        resolutions=('720p', '1080p', '4k'),
+        ratios=('16:9', '9:16', '1:1', '4:3', '3:4', '21:9', 'adaptive'),
+        # Without-video ≈$/s from powertokens.ai model page (720p $0.253/s, 1080p $0.623/s, 4K $1.011/s).
+        list_price_usd_per_second={'720p': 0.253, '1080p': 0.623, '4k': 1.011},
+        price_usd_per_million_tokens=11.7,
+        docs_url='https://docs.powertokens.ai/en/zmodelVideo/byteplus/dreamina-seedance-2-6-text-to-video?' + UTM,
+        docs_url_zh='https://docs.powertokens.ai/zh-Hans/zmodelVideo/byteplus/dreamina-seedance-2-6-text-to-video?' + UTM,
+        model_page_url='https://powertokens.ai/models/dreamina-seedance-2-6-261215?' + UTM,
+        model_page_url_zh='https://powertokens.ai/zh-Hans/models/dreamina-seedance-2-6-261215?' + UTM,
+    ),
+    'dreamina-seedance-2-6-flash-261215': ModelSpec(
+        id='dreamina-seedance-2-6-flash-261215',
+        display_name='Seedance 2.6 Flash',
+        display_name_zh='Seedance 2.6 Flash',
+        short_name='seedance-26-flash',
+        description_en='Lightweight, cost-efficient Seedance 2.6 tier for fast batch production. 4–30 seconds at 480p, 720p, or 1080p with native audio.',
+        description_zh='Seedance 2.6 轻量高速版，兼顾画质与成本，适合高频批量出片。支持 4–30 秒，480p、720p 或 1080p，带原生音频。',
+        family='seedance',
+        durations=tuple(range(4, 31)),
+        resolutions=('480p', '720p', '1080p'),
+        ratios=('16:9', '9:16', '1:1', '4:3', '3:4', '21:9', 'adaptive'),
+        # Without-video ≈$/s from powertokens.ai model page (480p $0.051/s, 720p $0.102/s, 1080p $0.205/s).
+        list_price_usd_per_second={'480p': 0.051, '720p': 0.102, '1080p': 0.205},
+        price_usd_per_million_tokens=5.2,
+        docs_url='https://docs.powertokens.ai/en/zmodelVideo/byteplus/dreamina-seedance-2-6-flash-text-to-video?' + UTM,
+        docs_url_zh='https://docs.powertokens.ai/zh-Hans/zmodelVideo/byteplus/dreamina-seedance-2-6-flash-text-to-video?' + UTM,
+        model_page_url='https://powertokens.ai/models/dreamina-seedance-2-6-flash-261215?' + UTM,
+        model_page_url_zh='https://powertokens.ai/zh-Hans/models/dreamina-seedance-2-6-flash-261215?' + UTM,
+    ),
+    'kling-4.5-preview': ModelSpec(
+        id='kling-4.5-preview',
+        display_name='Kling 4.5 Preview',
+        display_name_zh='Kling 4.5 Preview',
+        short_name='kling-45-preview',
+        description_en='Single-pass 3–45 second video generation with native audio, supporting text-to-video and first/last frame image-to-video at 480p draft or 1080p (no 720p).',
+        description_zh='支持单次生成 3–45 秒带原生音频的视频，提供文生与首尾帧图生，可选 480p 草稿或 1080p（不支持 720p）。',
+        family='kling',
+        durations=tuple(range(3, 46)),
+        resolutions=('480p', '1080p'),
+        ratios=('16:9', '9:16', '1:1', '4:3', '3:4', '21:9', 'adaptive'),
+        # Model page: 480p $0.066/s (66 credits/s), 1080p $0.246/s (246 credits/s).
+        list_price_usd_per_second={'480p': 0.066, '1080p': 0.246},
+        docs_url='https://docs.powertokens.ai/en/zmodelVideo/kling/kling-4.5-preview-text2video?' + UTM,
+        docs_url_zh='https://docs.powertokens.ai/zh-Hans/zmodelVideo/kling/kling-4.5-preview-text2video?' + UTM,
+        model_page_url='https://powertokens.ai/models/kling-4.5-preview?' + UTM,
+        model_page_url_zh='https://powertokens.ai/zh-Hans/models/kling-4.5-preview?' + UTM,
+        default_resolution='480p',
+        supports_seed=False,
+        submit_path='/kling/text-to-video',
+        poll_kind='kling_v45',
+    ),
     'MiniMax-H3': ModelSpec(
         id='MiniMax-H3',
         display_name='MiniMax H3',
@@ -538,13 +667,18 @@ MODEL_ORDER = (
     'dreamina-seedance-2-0-mini-260615',
     'wan3.0-video',
     'wan3.0-video-prime',
+    'happywan',
+    'happywan-prime',
+    'dreamina-seedance-2-6-flash-261215',
+    'dreamina-seedance-2-6-261215',
+    'dreamina-seedance-2-5-260628',
     'dreamina-seedance-2-0-260128',
     'dreamina-seedance-2-0-fast-260128',
-    'dreamina-seedance-2-5-260628',
+    'kling-4.5-preview',
+    'kling-v3',
     'MiniMax-H3',
     'MiniMax-Hailuo-2.3',
     'viduq4-preview',
-    'kling-v3',
 )
 
 # Aliases users may type in Excel / CLI
@@ -592,6 +726,21 @@ MODEL_ALIASES = {
     'kling v3': 'kling-v3',
     'klingv3': 'kling-v3',
     'kling 3': 'kling-v3',
+    'happywan': 'happywan',
+    'happywan-prime': 'happywan-prime',
+    'happywan prime': 'happywan-prime',
+    'dreamina-seedance-2-6-261215': 'dreamina-seedance-2-6-261215',
+    'seedance-2-6': 'dreamina-seedance-2-6-261215',
+    'seedance 2.6': 'dreamina-seedance-2-6-261215',
+    'seedance2.6': 'dreamina-seedance-2-6-261215',
+    'dreamina-seedance-2-6-flash-261215': 'dreamina-seedance-2-6-flash-261215',
+    'seedance-2-6-flash': 'dreamina-seedance-2-6-flash-261215',
+    'seedance 2.6 flash': 'dreamina-seedance-2-6-flash-261215',
+    'seedance2.6flash': 'dreamina-seedance-2-6-flash-261215',
+    'kling-4.5-preview': 'kling-4.5-preview',
+    'kling 4.5 preview': 'kling-4.5-preview',
+    'kling 4.5': 'kling-4.5-preview',
+    'kling4.5': 'kling-4.5-preview',
 }
 
 
@@ -764,11 +913,28 @@ def format_adjust_notice(spec, changes, *, for_batch=False, lang=None):
     UI example (EN): "Seedance 2.0 Fast supports up to 15 s and 720p, so settings were adjusted automatically."
     Batch uses the same limit phrasing with a "please update" ending.
     """
-    from i18n import is_zh
+    from i18n import get_language, is_zh
     if not changes:
         return ''
+    effective_lang = get_language() if lang is None else lang
     use_zh = is_zh() if lang is None else lang == 'zh'
     name = spec.label(lang)
+    # Special case: a single resolution change where the old resolution sits strictly between
+    # supported resolutions (e.g. Kling 4.5 Preview supports 480p and 1080p, not 720p).
+    if len(changes) == 1 and changes[0][0] == 'resolution':
+        _, old_res, new_res = changes[0]
+        ranked = sorted(spec.resolutions, key=lambda item: RES_RANK.get(item, 0))
+        old_n = RES_RANK.get(normalize_resolution(old_res))
+        lo_n = RES_RANK.get(ranked[0], 0)
+        hi_n = RES_RANK.get(ranked[-1], 0)
+        if old_n is not None and lo_n < old_n < hi_n:
+            if effective_lang == 'zh':
+                return ('%s 不支持 %s，请改为 %s' if for_batch else '%s 不支持 %s，已改为 %s') % (name, old_res, new_res)
+            if effective_lang == 'es':
+                return ('%s no admite %s; cámbialo a %s.' if for_batch else '%s no admite %s; cambiado a %s.') % (name, old_res, new_res)
+            if effective_lang == 'pt':
+                return ('%s não suporta %s; altere para %s.' if for_batch else '%s não suporta %s; alterado para %s.') % (name, old_res, new_res)
+            return ('%s does not support %s; please update to %s.' if for_batch else '%s does not support %s; switched to %s.') % (name, old_res, new_res)
     phrases = []
     for field, old, new in changes:
         if field == 'duration':
@@ -925,6 +1091,8 @@ def estimate_cost(duration, resolution, model_id=None, prices=None, today=None):
 
 
 def poll_url(api_base, task_id, poll_kind='unified'):
+    if poll_kind == 'kling_v45':
+        return api_base + '/kling/tasks?task_ids=' + task_id
     if poll_kind == 'kling_t2v':
         return api_base + '/kling/v1/videos/text2video/' + task_id
     if poll_kind == 'kling_i2v':
@@ -950,7 +1118,7 @@ def extract_task_id(body, family='wan'):
     body = body if isinstance(body, dict) else {}
     if family == 'kling':
         data = body.get('data') if isinstance(body.get('data'), dict) else {}
-        task_id = data.get('task_id') or body.get('task_id') or body.get('id')
+        task_id = data.get('task_id') or data.get('id') or body.get('task_id') or body.get('id')
     elif family == 'h3':
         output = body.get('output') if isinstance(body.get('output'), dict) else {}
         task_id = body.get('task_id') or output.get('task_id') or body.get('id')
@@ -967,12 +1135,19 @@ def normalize_status(body, family='wan'):
     """Return (status_lower, progress_or_None, video_url_or_empty)."""
     body = body if isinstance(body, dict) else {}
     if family == 'kling':
-        data = body.get('data') if isinstance(body.get('data'), dict) else body
-        raw = str(data.get('task_status') or '').strip().lower()
+        raw_data = body.get('data')
+        if isinstance(raw_data, list):
+            data = raw_data[0] if raw_data and isinstance(raw_data[0], dict) else {}
+        elif isinstance(raw_data, dict):
+            data = raw_data
+        else:
+            data = body
+        raw = str(data.get('task_status') or data.get('status') or '').strip().lower()
         mapping = {
             'submitted': 'queued',
             'processing': 'in_progress',
             'succeed': 'succeeded',
+            'succeeded': 'succeeded',
             'success': 'succeeded',
             'failed': 'failed',
         }
@@ -984,6 +1159,15 @@ def normalize_status(body, family='wan'):
             candidate = videos[0].get('url') or videos[0].get('watermark_url') or ''
             if isinstance(candidate, str) and candidate.startswith('https://'):
                 url = candidate
+        if not url and isinstance(data.get('outputs'), list):
+            for out in data['outputs']:
+                if not isinstance(out, dict):
+                    continue
+                candidate = out.get('url') or ''
+                if isinstance(candidate, str) and candidate.startswith('https://'):
+                    url = candidate
+                    if out.get('type') == 'video':
+                        break
         return status, None, url
     if family == 'h3':
         task = body.get('task') if isinstance(body.get('task'), dict) else body
