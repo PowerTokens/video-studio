@@ -88,14 +88,14 @@ def onboard_signup_url():
         return url
 
 
-def billing_url():
+def billing_url(content=None):
     """Official console billing page with product-forced UTM (recharge → VS)."""
     url = BILLING_URL if is_zh() else BILLING_URL_EN
     try:
         import utm_attr
         return utm_attr.append_to_url(
             url,
-            content=utm_attr.CONTENT_BILLING,
+            content=content or utm_attr.CONTENT_BILLING,
             force_product=True,
         )
     except Exception:
@@ -267,11 +267,14 @@ class App:
                 surface = surfaces[idx] if 0 <= idx < len(surfaces) else ''
                 if surface:
                     analytics.notify_surface_open(surface)
+                    if surface == 'chat' and getattr(self, '_tabs_booted', False):
+                        analytics.notify_chat_entry_click(source='tab')
             except Exception:
                 return
 
         self.tabs.bind('<<NotebookTabChanged>>', on_tab)
         on_tab()
+        self._tabs_booted = True
 
     def _select_web_tab(self, index):
         try:
@@ -361,7 +364,8 @@ class App:
             tab=self.tabs.index('current'), prompt=self.prompt.get('1.0', 'end-1c'),
             auto=self.auto_prompt.get(), model=getattr(self, 'model_id', tk.StringVar(value=DEFAULT_MODEL_ID)).get(),
             duration=self.duration.get(), resolution=self.resolution.get(),
-            ratio=self.ratio.get(), output=self.output.get(), seed=self.seed.get(),
+            ratio=self.ratio.get(), params_source=getattr(self, '_params_source', 'default'),
+            output=self.output.get(), seed=self.seed.get(),
             media={kind: var.get() for kind, var in self.media.items()}, log=self.log.get('1.0', 'end-1c'),
             key_input=self.key_input.get(), show_key=self.show_key.get(), remember=self.remember.get(),
             key_selection=self.key_list.curselection(), task_id=self.task_id.get(),
@@ -373,16 +377,21 @@ class App:
         self.auto_prompt.set(state['auto'])
         self.prompt.insert('1.0', state['prompt'])
         self.prompt.edit_modified(False)
-        if 'model' in state and hasattr(self, 'model_id'):
-            try:
-                mid = resolve_model_id(state['model'])
-            except KeyError:
-                mid = DEFAULT_MODEL_ID
-            self.model_id.set(mid)
-            self._sync_model_widgets(preserve=True)
-        for name in ('duration', 'resolution', 'ratio', 'output', 'seed', 'key_input', 'task_id', 'video_link'):
-            if name in state:
-                getattr(self, name).set(state[name])
+        self._programmatic_param_update = True
+        try:
+            self._params_source = state.get('params_source', 'default')
+            if 'model' in state and hasattr(self, 'model_id'):
+                try:
+                    mid = resolve_model_id(state['model'])
+                except KeyError:
+                    mid = DEFAULT_MODEL_ID
+                self.model_id.set(mid)
+                self._sync_model_widgets(preserve=True)
+            for name in ('duration', 'resolution', 'ratio', 'output', 'seed', 'key_input', 'task_id', 'video_link'):
+                if name in state:
+                    getattr(self, name).set(state[name])
+        finally:
+            self._programmatic_param_update = False
         for kind, value in state['media'].items():
             if kind in self.media:
                 self.media[kind].set(value)
@@ -621,6 +630,8 @@ class App:
         self.model_combo.bind('<<ComboboxSelected>>', lambda *_: self._on_model_picked())
         row = ttk.Frame(params)
         row.pack(fill='x')
+        self._params_source = getattr(self, '_params_source', 'default')
+        self._programmatic_param_update = False
         self.duration, self.resolution, self.ratio = tk.StringVar(value='5'), tk.StringVar(value='720p'), tk.StringVar(value='16:9')
         self.duration_spin = self.resolution_combo = self.ratio_combo = None
         for index, (name, var, kind) in enumerate([
@@ -645,7 +656,7 @@ class App:
                 else:
                     self.ratio_combo = widget
             widget.pack(fill='x')
-            var.trace_add('write', lambda *_: self.update_cost())
+            var.trace_add('write', lambda *_: self._on_param_var_write())
         self.cost = tk.StringVar()
         label(params, variable=self.cost).pack(fill='x', pady=(4, 0))
         self._sync_model_widgets()
@@ -1095,6 +1106,11 @@ class App:
         self.model_label.set(current_label)
         self._update_model_description()
 
+    def _on_param_var_write(self):
+        if not getattr(self, '_programmatic_param_update', False):
+            self._params_source = 'user'
+        self.update_cost()
+
     def _on_model_picked(self):
         mid = ''
         if hasattr(self.model_combo, 'current_id'):
@@ -1103,7 +1119,13 @@ class App:
             mid = self._model_labels.get(self.model_label.get(), '')
         if not mid:
             mid = DEFAULT_MODEL_ID
+        prev_mid = self.model_id.get() if hasattr(self, 'model_id') else ''
+        if mid == prev_mid:
+            # Re-selecting the already-selected model is not a user choice and must not fire analytics.
+            return
+        self._params_source = 'user'
         self.model_id.set(mid)
+        analytics.notify_model_card_select(mid, source='dropdown')
         self._sync_model_widgets()
         self.update_cost()
 
@@ -1125,12 +1147,17 @@ class App:
             old_ratio = self.ratio.get()
             new_duration, new_resolution, new_ratio, changes = snap_params(
                 spec, old_duration, old_resolution, old_ratio)
-            if str(self.duration.get()) != str(new_duration):
-                self.duration.set(str(new_duration))
-            if self.resolution.get() != new_resolution:
-                self.resolution.set(new_resolution)
-            if self.ratio.get() != new_ratio:
-                self.ratio.set(new_ratio)
+            prev_guard = getattr(self, '_programmatic_param_update', False)
+            self._programmatic_param_update = True
+            try:
+                if str(self.duration.get()) != str(new_duration):
+                    self.duration.set(str(new_duration))
+                if self.resolution.get() != new_resolution:
+                    self.resolution.set(new_resolution)
+                if self.ratio.get() != new_ratio:
+                    self.ratio.set(new_ratio)
+            finally:
+                self._programmatic_param_update = prev_guard
             self._show_model_adjust(changes)
         else:
             self._show_model_adjust([])
@@ -1168,6 +1195,10 @@ class App:
         if not hasattr(self, 'cost'):
             return
         self.refresh_promo()  # Also catches the end date passing while the app stays open.
+        if not self._is_oauth_logged_in():
+            self.cost.set(t('cost_balance_pending'))
+            self.sync_generate_credits(None)
+            return
         try:
             mid = self.model_id.get() if hasattr(self, 'model_id') else DEFAULT_MODEL_ID
             resolution = self.resolution.get()
@@ -1229,7 +1260,7 @@ class App:
         except tk.TclError:
             return
         short = self._generate_shortfall(need) if need is not None else None
-        self.generate_btn.configure(state='disabled' if self.busy or short else 'normal')
+        self.generate_btn.configure(state='disabled' if self.busy else 'normal')
         if getattr(self, '_credit_relogin_requested', False) and self._oauth_credits_unknown():
             self.credit_tip_title.set(t('oauth_login'))
             self.credit_tip_text.set(t('credits_relogin'))
@@ -1255,8 +1286,137 @@ class App:
             self.credit_tip.pack_forget()
             self._credit_gate_visible = False
 
+    @staticmethod
+    def _legacy_initial_default(form):
+        if not isinstance(form, dict):
+            return True
+        model = form.get('model') or DEFAULT_MODEL_ID
+        try:
+            duration = int(form.get('duration', 5))
+        except (TypeError, ValueError):
+            return False
+        resolution = str(form.get('resolution') or '720p').strip().lower()
+        ratio = str(form.get('ratio') or '16:9').strip()
+        return model == DEFAULT_MODEL_ID and duration == 5 and resolution == '720p' and ratio == '16:9'
+
+    def _budget_tier(self):
+        if not self._is_oauth_logged_in():
+            return 'unknown'
+        credits = self._oauth_profile().get('credits')
+        if isinstance(credits, bool) or not isinstance(credits, (int, float)):
+            return 'unknown'
+        if credits < 100:
+            return 'below100'
+        if credits < 155:
+            return 'trial'
+        return 'standard'
+
+    def _record_trial_submit(self, local_id):
+        if not local_id:
+            return
+        ids = conversation_store.read('trial_submits')
+        ids = list(ids) if isinstance(ids, list) else []
+        if local_id not in ids:
+            ids = (ids + [local_id])[-20:]
+            conversation_store.write('trial_submits', ids)
+
+    def _is_done_record(self, rec):
+        if not isinstance(rec, dict):
+            return False
+        state = str(rec.get('state') or '').strip().lower()
+        if state in ('done', '已完成', 'listo', 'concluído', 'downloaded', '已下载'):
+            return True
+        return state == str(t('state_done')).strip().lower()
+
+    def retain_completed_trial(self, rec=None):
+        if rec is None:
+            last_id = conversation_store.read('last_trial_local_id')
+            if last_id:
+                rec = (getattr(self, 'records', None) or {}).get(last_id)
+                if rec is None:
+                    path = DATA_DIR / 'tasks' / (str(last_id) + '.json')
+                    try:
+                        rec = json.loads(path.read_text(encoding='utf-8'))
+                    except (OSError, ValueError):
+                        rec = None
+        if not isinstance(rec, dict) or not self._is_done_record(rec) or rec.get('compare_id'):
+            return False
+        try:
+            dur = int(rec.get('duration'))
+        except (TypeError, ValueError):
+            return False
+        res = str(rec.get('resolution') or '').strip().lower()
+        if rec.get('model') != 'wan3.0-video' or dur != 2 or res != '480p':
+            return False
+        rec_id = rec.get('local_id') or rec.get('task_id')
+        trial_ids = conversation_store.read('trial_submits')
+        if not rec_id or not isinstance(trial_ids, list) or rec_id not in trial_ids:
+            return False
+        if conversation_store.read('retained_trial') == rec_id:
+            return False
+        conversation_store.write('retained_trial', rec_id)
+        if getattr(self, '_params_source', 'default') != 'default':
+            return False
+        self._apply_programmatic_params('wan3.0-video', 2, '480p', rec.get('ratio') or (self.ratio.get() if hasattr(self, 'ratio') else '16:9'))
+        self._params_source = 'completed'
+        if hasattr(self, 'prompt') and hasattr(self, 'model_id'):
+            self._save_generate_form()
+        return True
+
+    def _apply_programmatic_params(self, model_id, duration, resolution, ratio=None):
+        if not (hasattr(self, 'model_id') and hasattr(self, 'duration') and hasattr(self, 'resolution') and hasattr(self, 'ratio')):
+            return
+        spec = get_model(model_id)
+        target_ratio = ratio or self.ratio.get() or '16:9'
+        new_dur, new_res, new_ratio, _ = snap_params(spec, duration, resolution, target_ratio)
+        prev_guard = getattr(self, '_programmatic_param_update', False)
+        self._programmatic_param_update = True
+        try:
+            self.model_id.set(model_id)
+            self.duration.set(str(new_dur))
+            self.resolution.set(new_res)
+            self.ratio.set(new_ratio)
+            if hasattr(self, '_refresh_model_combo'):
+                self._refresh_model_combo()
+            if hasattr(self, '_sync_model_widgets'):
+                self._sync_model_widgets(preserve=True)
+        finally:
+            self._programmatic_param_update = prev_guard
+
+    def adapt_initial_budget(self):
+        if not (hasattr(self, 'model_id') and hasattr(self, 'duration') and hasattr(self, 'resolution')):
+            return False
+        self.retain_completed_trial()
+        if getattr(self, '_params_source', 'default') != 'default':
+            return False
+        tier = self._budget_tier()
+        if tier in ('unknown', 'below100'):
+            return False
+        trial = (tier == 'trial')
+        desired_model = 'wan3.0-video' if trial else DEFAULT_MODEL_ID
+        desired_dur = 2 if trial else 5
+        desired_res = '480p' if trial else '720p'
+        try:
+            cur_dur = int(self.duration.get())
+        except (TypeError, ValueError):
+            cur_dur = None
+        if (self.model_id.get() == desired_model and cur_dur == desired_dur
+                and str(self.resolution.get()).strip().lower() == desired_res):
+            return False
+        self._apply_programmatic_params(desired_model, desired_dur, desired_res)
+        if hasattr(self, 'prompt'):
+            self._save_generate_form()
+        return True
+
     def _generate_form(self):
-        return dict(prompt=self.prompt.get('1.0', 'end-1c'), model=self.model_id.get(), duration=self.duration.get(), resolution=self.resolution.get(), ratio=self.ratio.get())
+        return dict(
+            prompt=self.prompt.get('1.0', 'end-1c'),
+            model=self.model_id.get(),
+            duration=self.duration.get(),
+            resolution=self.resolution.get(),
+            ratio=self.ratio.get(),
+            params_source=getattr(self, '_params_source', 'default'),
+        )
 
     def _save_generate_form(self):
         form = self._generate_form()
@@ -1267,13 +1427,28 @@ class App:
     def _restore_generate_form(self):
         form = conversation_store.intended() or conversation_store.read('generate_form')
         if not isinstance(form, dict):
+            self._params_source = 'default'
+            self.adapt_initial_budget()
+            self.update_cost()
             return
-        self.prompt.delete('1.0', 'end')
-        self.prompt.insert('1.0', form.get('prompt', ''))
-        for field in ('model', 'duration', 'resolution', 'ratio'):
-            if field in form:
-                getattr(self, 'model_id' if field == 'model' else field).set(form[field])
-        self._sync_model_widgets()
+        self._programmatic_param_update = True
+        try:
+            self.prompt.delete('1.0', 'end')
+            self.prompt.insert('1.0', form.get('prompt', ''))
+            for field in ('model', 'duration', 'resolution', 'ratio'):
+                if field in form:
+                    getattr(self, 'model_id' if field == 'model' else field).set(form[field])
+            saved_source = form.get('params_source')
+            if saved_source in ('default', 'user', 'completed'):
+                self._params_source = saved_source
+            else:
+                self._params_source = 'default' if self._legacy_initial_default(form) else 'user'
+            if hasattr(self, '_refresh_model_combo'):
+                self._refresh_model_combo()
+            self._sync_model_widgets()
+        finally:
+            self._programmatic_param_update = False
+        self.adapt_initial_budget()
         self.update_cost()
 
     def clear_generate_prompt(self):
@@ -1440,6 +1615,8 @@ class App:
         if hasattr(self, '_refresh_key_status'):
             self._refresh_key_status()
 
+        if hasattr(self, 'adapt_initial_budget'):
+            self.adapt_initial_budget()
         self.update_cost()
 
     def _boot_analytics(self):
@@ -1924,9 +2101,11 @@ class App:
 
     def generate(self):
         self._clear_ai_review()
-        if self._generate_shortfall():
+        short = self._generate_shortfall()
+        if short:
             analytics.notify_ui_event('credit_gate_blocked', surface='generate')
             self.update_cost()
+            self.open_generate_topup(short)
             return
         if self.busy:
             return
@@ -1934,27 +2113,46 @@ class App:
             return
         try:
             recognized = self.apply_prompt()
-            if self._generate_shortfall():
+            short = self._generate_shortfall()
+            if short:
                 analytics.notify_ui_event('credit_gate_blocked', surface='generate')
                 self.update_cost()
+                self.open_generate_topup(short)
                 return
             if recognized['warnings']:
                 raise TaskError(t('warning_sep').join(recognized['warnings']))
             media = self._collect_generate_media()
-            request = payload(self.prompt.get('1.0', 'end'), self.duration.get(), self.resolution.get(),
+            mid = self.model_id.get()
+            dur_val = self.duration.get()
+            res_val = self.resolution.get()
+            request = payload(self.prompt.get('1.0', 'end'), dur_val, res_val,
                 self.ratio.get(), media,
-                self.seed.get(), model=self.model_id.get())
+                self.seed.get(), model=mid)
             has_ff = any(isinstance(item, dict) and item.get('type') == 'first_frame' and item.get('url') for item in (media or []))
             request['_vs_input_mode'] = 'i2v' if has_ff else 't2v'
+            try:
+                is_trial = (mid == 'wan3.0-video' and int(dur_val) == 2
+                            and str(res_val).strip().lower() == '480p'
+                            and getattr(self, '_params_source', 'default') != 'user')
+            except (TypeError, ValueError):
+                is_trial = False
             if getattr(self, '_ai_plan_source', False):
                 request['_vs_source'] = 'ai_plan'
+            elif is_trial:
+                request['_vs_source'] = 'first_clip_trial'
             output = self.new_output()
         except Exception as exc:
             messagebox.showerror(t('check_input'), str(exc))
             return
         conversation_store.clear('intended_generate')
         keys = list(self.keys)
-        self.launch(lambda client: client.submit(keys, request, output))
+        def _submit(client):
+            rec = client.submit(keys, request, output)
+            if is_trial and isinstance(rec, dict) and rec.get('local_id'):
+                self._record_trial_submit(rec['local_id'])
+                conversation_store.write('last_trial_local_id', rec['local_id'])
+            return rec
+        self.launch(_submit)
 
     def resume_selected(self):
         if self.busy:
@@ -2427,6 +2625,8 @@ class App:
                     self.bar.pack_forget()
                     for button in (self.generate_btn, self.resume_btn, self.manual_btn, self.link_btn):
                         button.configure(state='normal')
+                    self.retain_completed_trial()
+                    self.adapt_initial_budget()
                     self.update_cost()
                     self.stop_btn.configure(state='disabled')
                     self.status.set(text)

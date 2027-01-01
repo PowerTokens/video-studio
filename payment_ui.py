@@ -94,8 +94,13 @@ def cancel_pending_checkout(state):
         state['order'] = None
 
 
-def poll_checkout(token, order):
+def poll_checkout(token, order, *, source='poll', package_id=None, channel=None):
     # Profile refresh must never discard an official terminal status.
+    try:
+        import analytics as _analytics
+        _analytics.notify_payment_status_check(source=source, package_id=package_id, channel=channel)
+    except Exception:
+        pass
     try:
         status = payment.status(token, order)
     except Exception:
@@ -323,6 +328,11 @@ def show(app, preselect=None, suggested_amount=None):
             buy.configure(state='normal')
     app._payment_outcome = outcome
     def check():
+        try:
+            import analytics as _analytics
+            _analytics.notify_payment_status_check(source='manual', package_id=state.get('package_id'), channel=state.get('channel'))
+        except Exception:
+            pass
         resume_pending(app)
     def buy_now():
         if not app._is_oauth_logged_in():
@@ -390,7 +400,10 @@ def show(app, preselect=None, suggested_amount=None):
     ttk.Button(body, text=c[7], command=check, style='Link.TButton').pack(fill='x', pady=(0, 5))
     links = tk.Frame(body, bg=PAGE)
     links.pack()
-    ttk.Button(links, text=c[13], style='Link.TButton', command=lambda: webbrowser.open('https://powertokens.ai/billing')).pack(side='left', padx=(0, 8))
+    def open_billing_history():
+        import app as _app, utm_attr
+        webbrowser.open(_app.billing_url(content=utm_attr.CONTENT_TOPUP_BILLING))
+    ttk.Button(links, text=c[13], style='Link.TButton', command=open_billing_history).pack(side='left', padx=(0, 8))
     ttk.Button(links, text=c[14] + ': service@powertokens.ai', style='Link.TButton',
                command=lambda: webbrowser.open('mailto:service@powertokens.ai')).pack(side='left')
     if state['order']:

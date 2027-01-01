@@ -17,7 +17,7 @@ from pathlib import Path
 from i18n import t
 from platform_paths import user_data_dir
 
-APP_VERSION = '1.23'
+APP_VERSION = '1.24.0'
 USER_AGENT = 'PowerTokensVideoStudio/' + APP_VERSION
 DEFAULT_API_BASE = 'https://api.powertokens.ai'
 # In-app links (get-key button, price source) use medium=app; README links use medium=oss.
@@ -518,12 +518,21 @@ class Client:
         generation_id = uuid.uuid4().hex
         self._analytics_generation_id = generation_id
         peek = dict(request or {})
-        source = peek.get('_vs_source') if peek.get('_vs_source') == 'ai_plan' else None
+        source = peek.get('_vs_source') if peek.get('_vs_source') in ('ai_plan', 'first_clip_trial') else None
         self._analytics_source = source
         model_id = peek.get('model') or peek.get('model_name') or LEGACY_MODEL_ID
         ctx = self.context or {}
         surface = ctx.get('surface') or ('batch' if ctx.get('batch_id') else 'generate')
-        requested = peek.get('duration')
+        settings = peek.get('settings') if isinstance(peek.get('settings'), dict) else {}
+        requested = peek.get('duration') or peek.get('seconds') or settings.get('duration')
+        req_res = peek.get('resolution') or peek.get('size') or settings.get('resolution')
+        req_ratio = peek.get('ratio') or peek.get('aspect_ratio') or settings.get('aspect_ratio')
+        prompt_text = peek.get('prompt') or ''
+        if not prompt_text:
+            for item in (peek.get('media') or peek.get('contents') or []):
+                if isinstance(item, dict) and item.get('type') in ('text', 'prompt') and item.get('text'):
+                    prompt_text = item['text']
+                    break
         input_mode = infer_input_mode(peek, ctx)
         if isinstance(request, dict):
             request.pop('_vs_input_mode', None)
@@ -551,7 +560,7 @@ class Client:
             _analytics.notify_generation_start(
                 generation_id, model=str(model_id or ''), surface=surface,
                 requested_duration_s=requested, input_mode=input_mode,
-                text_bucket=_analytics.text_len_bucket(peek.get('prompt')), source=source)
+                text_bucket=_analytics.text_len_bucket(prompt_text), source=source)
         except Exception:
             pass
         try:
@@ -590,10 +599,23 @@ class Client:
         self.record.update(self.context)
         if getattr(self, '_analytics_source', None):
             self.record['analytics_source'] = self._analytics_source
+        _settings = request.get('settings') if isinstance(request.get('settings'), dict) else {}
+        _req_dur = request.get('duration') or request.get('seconds') or _settings.get('duration')
+        _req_res = request.get('resolution') or request.get('size') or _settings.get('resolution')
+        _req_ratio = request.get('ratio') or request.get('aspect_ratio') or _settings.get('aspect_ratio')
+        if _req_dur is not None and self.record.get('duration') is None:
+            try:
+                self.record['duration'] = int(_req_dur)
+            except (TypeError, ValueError):
+                pass
+        if _req_res and not self.record.get('resolution'):
+            self.record['resolution'] = _models.normalize_resolution(_req_res)
+        if _req_ratio and not self.record.get('ratio'):
+            self.record['ratio'] = str(_req_ratio)
         if self.record.get('cost') is None:
             try:
                 self.record['cost'] = estimate_cost(
-                    request.get('duration'), request.get('resolution'), model_id=model_id)
+                    _req_dur, _req_res, model_id=model_id)
             except (TypeError, ValueError, KeyError):
                 pass
         submit_endpoint = _models.submit_url(API_BASE, request)

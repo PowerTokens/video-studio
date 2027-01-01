@@ -34,7 +34,8 @@ EVENTS = frozenset({
     'payment_start', 'payment_checkout_opened', 'payment_failed', 'payment_success',
     'payment_reconfirm_shown', 'payment_reconfirm_continue',
     'credit_gate_shown', 'credit_gate_blocked', 'prompt_clear',
-    'chat_plan_ready', 'chat_need_login_show',
+    'chat_plan_ready', 'chat_need_login_show', 'chat_entry_click',
+    'payment_status_check', 'model_card_select',
     'ai_plan_click', 'ai_plan_applied',
     'example_click', 'prompt_edited', 'login_return_unsigned',
     'update_check_start', 'update_available', 'update_download_start', 'update_download_success', 'update_download_failed',
@@ -351,7 +352,14 @@ def sanitize_properties(event: str, props: Optional[dict]) -> Optional[dict]:
                 continue
         elif key == 'source':
             value = str(value or '').strip().lower()
-            if value not in SAFE_BILLING_SOURCE and not (event == 'chat_need_login_show' and value == 'send') and not (event == 'login_start' and value in ('generate', 'billing', 'other')) and not (event in ('chat_plan_ready', 'ai_plan_click', 'ai_plan_applied', 'generation_start', 'generation_success', 'generation_failed') and value in ('generate', 'chat', 'ai_plan')):
+            if (value not in SAFE_BILLING_SOURCE
+                and not (event == 'chat_need_login_show' and value == 'send')
+                and not (event == 'chat_entry_click' and value in ('tab', 'generate_banner', 'panel_show'))
+                and not (event == 'payment_status_check' and value in ('manual', 'poll', 'focus', 'resume'))
+                and not (event == 'model_card_select' and value in ('dropdown', 'generate', 'compare', 'batch'))
+                and not (event == 'login_start' and value in ('generate', 'billing', 'other'))
+                and not (event in ('chat_plan_ready', 'ai_plan_click', 'ai_plan_applied') and value in ('generate', 'chat', 'ai_plan'))
+                and not (event in ('generation_start', 'generation_success', 'generation_failed') and value in ('generate', 'chat', 'ai_plan', 'first_clip_trial'))):
                 continue
         elif key == 'requested_duration_s':
             try:
@@ -967,6 +975,15 @@ class Analytics:
     def notify_payment_success(self, package_id=None, channel=None):
         return self.track('payment_success', {'package_id': package_id, 'channel': channel})
 
+    def notify_payment_status_check(self, source='poll', package_id=None, channel=None):
+        return self.track('payment_status_check', {'source': source, 'package_id': package_id, 'channel': channel})
+
+    def notify_chat_entry_click(self, source='tab'):
+        return self.track('chat_entry_click', {'source': source})
+
+    def notify_model_card_select(self, model='', source='dropdown'):
+        return self.track('model_card_select', {'model': model, 'source': source})
+
     def notify_billing_click(self, source: str = 'credits_chip') -> bool:
         return self.track('billing_click', {'source': source})
 
@@ -1225,6 +1242,18 @@ def notify_login_success(user_id: Any = None, key_applied: Optional[bool] = None
 
 def notify_billing_click(source: str = 'credits_chip') -> bool:
     return bool(_call('notify_billing_click', source))
+
+
+def notify_payment_status_check(source: str = 'poll', package_id=None, channel=None) -> bool:
+    return bool(_call('notify_payment_status_check', source=source, package_id=package_id, channel=channel))
+
+
+def notify_chat_entry_click(source: str = 'tab') -> bool:
+    return bool(_call('notify_chat_entry_click', source=source))
+
+
+def notify_model_card_select(model: str = '', source: str = 'dropdown') -> bool:
+    return bool(_call('notify_model_card_select', model=model, source=source))
 
 
 def notify_surface_open(surface: str) -> bool:

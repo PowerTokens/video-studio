@@ -31,7 +31,7 @@ class CreditAndPersistenceTests(unittest.TestCase):
         host = self.host()
         host.launch = Mock()
         host.sync_generate_credits(500)
-        host.generate_btn.configure.assert_called_with(state='disabled')
+        host.generate_btn.configure.assert_called_with(state='normal')
         self.assertTrue(host.credit_tip_text.get())
         host.credit_tip.pack.assert_called_once()
         host.oauth_session['profile']['credits'] = 1000
@@ -138,7 +138,9 @@ class CreditAndPersistenceTests(unittest.TestCase):
             self.assertEqual(track.call_count, 2)
             track.assert_called_with('credit_gate_shown', surface='generate', selection='preset-5')
             host.update_cost = Mock()
+            host.open_generate_topup = Mock()
             host.generate()
+            host.open_generate_topup.assert_called_once()
             track.assert_called_with('credit_gate_blocked', surface='generate')
 
     def test_generate_clear_capture(self):

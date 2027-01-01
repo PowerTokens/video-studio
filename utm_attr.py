@@ -38,6 +38,9 @@ DEFAULTS = {
 CONTENT_OAUTH = 'app.oauth_authorize'
 CONTENT_SIGNUP = 'app.signup'
 CONTENT_BILLING = 'app.billing'
+CONTENT_TOPUP_BILLING = 'app.topup_billing'
+CONTENT_MODEL_DOCS = 'app.model_docs'
+CONTENT_MODEL_PRICE = 'app.model_price'
 UTM_FILE = 'utm.json'
 
 

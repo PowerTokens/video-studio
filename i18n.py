@@ -1295,10 +1295,10 @@ EN.update({'credits_insufficient': 'Insufficient credits', 'credits_insufficient
 ES.update({'credits_insufficient': 'Créditos insuficientes', 'credits_insufficient_tip': 'Tienes %s créditos. Esta generación necesita unos %s créditos. Se ha guardado tu prompt.', 'credits_insufficient_suggest': 'Recarga sugerida: $%s (unos %s créditos)', 'topup_btn': 'Recargar', 'cost_estimate': 'Estimado: unos %s créditos', 'cloud_note': 'Las tareas siguen en la nube; recupéralas en Historial.', 'prompt_clear': 'Vaciar'})
 PT.update({'credits_insufficient': 'Créditos insuficientes', 'credits_insufficient_tip': 'Você tem %s créditos. Esta geração precisa de cerca de %s créditos. Seu prompt foi salvo.', 'credits_insufficient_suggest': 'Recarga sugerida: $%s (cerca de %s créditos)', 'topup_btn': 'Adicionar créditos', 'cost_estimate': 'Estimativa: cerca de %s créditos', 'cloud_note': 'As tarefas continuam na nuvem; retome-as em Histórico.', 'prompt_clear': 'Limpar'})
 
-ZH.update({'credits_relogin': '登录已过期，请重新登录', 'credits_unknown': '未知'})
-EN.update({'credits_relogin': 'Your sign-in has expired. Please sign in again.', 'credits_unknown': 'unknown'})
-ES.update({'credits_relogin': 'Tu sesión ha caducado. Vuelve a iniciar sesión.', 'credits_unknown': 'desconocidos'})
-PT.update({'credits_relogin': 'Sua sessão expirou. Entre novamente.', 'credits_unknown': 'desconhecidos'})
+ZH.update({'credits_relogin': '登录已过期，请重新登录', 'credits_unknown': '未知', 'cost_balance_pending': '余额待确认'})
+EN.update({'credits_relogin': 'Your sign-in has expired. Please sign in again.', 'credits_unknown': 'unknown', 'cost_balance_pending': 'Balance pending'})
+ES.update({'credits_relogin': 'Tu sesión ha caducado. Vuelve a iniciar sesión.', 'credits_unknown': 'desconocidos', 'cost_balance_pending': 'Saldo pendiente'})
+PT.update({'credits_relogin': 'Sua sessão expirou. Entre novamente.', 'credits_unknown': 'desconhecidos', 'cost_balance_pending': 'Saldo pendente'})
 
 STRINGS = {'zh': ZH, 'en': EN, 'es': ES, 'pt': PT}
 _current = None
