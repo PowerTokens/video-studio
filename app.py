@@ -1314,11 +1314,11 @@ class App:
     def _record_trial_submit(self, local_id):
         if not local_id:
             return
-        ids = conversation_store.read('trial_submits')
-        ids = list(ids) if isinstance(ids, list) else []
+        data = conversation_store.read('trial_submits') or {}
+        ids = list(data.get('ids') or []) if isinstance(data, dict) else []
         if local_id not in ids:
             ids = (ids + [local_id])[-20:]
-            conversation_store.write('trial_submits', ids)
+            conversation_store.write('trial_submits', {'ids': ids})
 
     def _is_done_record(self, rec):
         if not isinstance(rec, dict):
@@ -1330,7 +1330,8 @@ class App:
 
     def retain_completed_trial(self, rec=None):
         if rec is None:
-            last_id = conversation_store.read('last_trial_local_id')
+            last_data = conversation_store.read('last_trial_local_id') or {}
+            last_id = last_data.get('id') if isinstance(last_data, dict) else None
             if last_id:
                 rec = (getattr(self, 'records', None) or {}).get(last_id)
                 if rec is None:
@@ -1349,12 +1350,14 @@ class App:
         if rec.get('model') != 'wan3.0-video' or dur != 2 or res != '480p':
             return False
         rec_id = rec.get('local_id') or rec.get('task_id')
-        trial_ids = conversation_store.read('trial_submits')
+        trial_data = conversation_store.read('trial_submits') or {}
+        trial_ids = trial_data.get('ids') if isinstance(trial_data, dict) else None
         if not rec_id or not isinstance(trial_ids, list) or rec_id not in trial_ids:
             return False
-        if conversation_store.read('retained_trial') == rec_id:
+        retained_data = conversation_store.read('retained_trial') or {}
+        if isinstance(retained_data, dict) and retained_data.get('id') == rec_id:
             return False
-        conversation_store.write('retained_trial', rec_id)
+        conversation_store.write('retained_trial', {'id': rec_id})
         if getattr(self, '_params_source', 'default') != 'default':
             return False
         self._apply_programmatic_params('wan3.0-video', 2, '480p', rec.get('ratio') or (self.ratio.get() if hasattr(self, 'ratio') else '16:9'))
@@ -2150,7 +2153,7 @@ class App:
             rec = client.submit(keys, request, output)
             if is_trial and isinstance(rec, dict) and rec.get('local_id'):
                 self._record_trial_submit(rec['local_id'])
-                conversation_store.write('last_trial_local_id', rec['local_id'])
+                conversation_store.write('last_trial_local_id', {'id': rec['local_id']})
             return rec
         self.launch(_submit)
 
